@@ -1,0 +1,59 @@
+# Lusito Gym Tracker — notas para Claude
+
+App web instalable (PWA) para registrar entrenamientos de gimnasio. Celular para entrenar,
+PC para armar rutinas y ver progreso. Funciona sin internet y se sincroniza sola.
+
+- En línea: https://ldelahozz.github.io/lusito-gym-tracker/
+- Repo: `ldelahozz/lusito-gym-tracker` (público). Cada push a `main` publica sola
+  (`.github/workflows/deploy.yml`: typecheck, lint, test, build y GitHub Pages).
+- El README explica funciones, sincronización, invitados, respaldo y fuentes de las pautas.
+
+## Cómo trabajar con Luis
+
+- Luis es el dueño y **no programa**. Hablarle en español, sin jerga; si hace falta un término
+  técnico, definirlo en palabras simples.
+- Cuando la decisión es suya: 2 o 3 opciones con una recomendación clara.
+- **Cada `git push` necesita su aprobación explícita**, aunque haya aprobado otros antes.
+- Después de cada cambio: `npm run typecheck`, `npm run lint`, `npm run test` (y `npm run build`
+  antes de publicar). Tras publicar, confirmar que el sitio en línea sirve el mismo
+  `assets/index-*.js` que `dist/index.html`.
+- Ideas que ya rechazó (no volver a proponer): calculadora de discos, calentamiento automático
+  con porcentajes del peso de trabajo.
+
+## Reglas fijas
+
+- Solo tema oscuro. **Nada blanco** en ningún lado. **Sin rojo ni verde**: el acento es azul
+  (`--color-accent`) con violeta para lo especial. Colores solo desde los tokens de
+  `src/styles/index.css`.
+- Claves de Firebase solo en `.env.local` (variables `VITE_FIREBASE_*`, ver `.env.example`),
+  nunca en el código. El repo no debe contener claves ni datos de entrenamiento.
+- Primero el dispositivo: todo se guarda local al instante y se sube después. En conflicto
+  **gana el celular** (`src/core/logic/conflict.ts`).
+- Textos de la app en español con acentos. Comentarios del código en español, sin acentos.
+- Las pautas que se muestran (descansos, RIR, subir de peso, proteína, calorías) llevan fuente
+  en `src/core/help.ts`. No agregar consejos sin fuente.
+
+## Mapa del código
+
+- `src/core/logic/` lógica pura, cada archivo con su `.test.ts`. Lo nuevo con lógica va aquí.
+- `src/core/sync/` espejo de Firestore (`DataProvider.tsx`), sincronización incremental por
+  cursores (`cursors.ts`, `logic/deltaSync.ts`), colecciones en `collections.ts`.
+- `src/core/model/types.ts` tipos de todos los registros y ajustes.
+- `src/core/ui/` componentes base. `src/features/` pantallas (session = Entrenar).
+- `firestore.rules`: acceso por lista de invitados (`guests/{correo}`). Si cambian, Luis tiene
+  que pegarlas a mano en la consola de Firebase (explicarle los clics).
+
+## Detalles que ya costaron tiempo
+
+- Animaciones de pantalla con `animation-fill-mode: backwards`: un `transform` que se queda
+  aplicado rompe las barras `position: fixed` de adentro. Las barras fijas (descanso) van con
+  `createPortal(document.body)`.
+- Tamaño de texto con `zoom` en `<html>` (`src/core/textSize.ts`): las posiciones calculadas con
+  `getBoundingClientRect` hay que dividirlas entre ese zoom.
+- Temporizador flotante (`src/core/floatingTimer.ts`): video en "imagen en imagen" dibujado en
+  un canvas. Solo abre con un toque real (en pruebas automáticas usar un clic real, no JS).
+- Windows: `npm run build` a veces falla con EPERM en `dist/favicon.svg`; borrar `dist` y
+  repetir. Algunos archivos dan EBUSY al escribir; reintentar. Cuidado con finales de línea CRLF.
+- Para probar pantallas sin iniciar sesión: una página temporal con datos simulados
+  (DataContext y AuthContext falsos) servida por `npm run dev`; borrarla al terminar.
+  Servidor de prueba: `lusito-gym-dev` en `.claude/launch.json` (puerto 5177).
