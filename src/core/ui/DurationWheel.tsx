@@ -80,7 +80,7 @@ function Wheel({
           style={{ height: ITEM }}
           className={cn(
             'w-full snap-center text-center tabular-nums transition-colors duration-150',
-            position === index ? 'text-[19px] font-semibold text-text' : 'text-[15px] text-muted/60',
+            position === index ? 'text-[19px] font-semibold text-text' : 'text-body text-muted/60',
           )}
         >
           {String(item).padStart(2, '0')}

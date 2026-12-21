@@ -19,7 +19,7 @@ export function TrendBadge({ trend, className }: { trend: Trend; className?: str
       className={cn(
         'inline-flex items-center gap-1 h-7 px-2.5 rounded-full text-xs whitespace-nowrap',
         trend.kind === 'up'
-          ? 'bg-accent-soft text-accent'
+          ? 'bg-accent-soft text-accent-hi font-semibold'
           : 'surface-well text-muted',
         className,
       )}
@@ -39,7 +39,7 @@ function DeltaPill({ value, unit, neutral }: { value: number; unit: string; neut
         neutral
           ? 'surface-well text-muted'
           : up
-            ? 'bg-accent-soft text-accent'
+            ? 'bg-accent-soft text-accent-hi font-semibold'
             : 'surface-well text-muted',
       )}
     >
@@ -63,6 +63,8 @@ export function SetCompareRow({
   const { current, previous, weightDelta, repsDelta, rirDelta } = row
   const repsUnit = repsDelta !== null && Math.abs(repsDelta) === 1 ? 'rep' : 'reps'
 
+  const unchanged = weightDelta === 0 && repsDelta === 0 && rirDelta === 0
+
   const pills = [
     current && !previous && !firstTime ? (
       <span
@@ -81,29 +83,29 @@ export function SetCompareRow({
     rirDelta !== null && rirDelta !== 0 ? (
       <DeltaPill key="rir" value={rirDelta} unit="RIR" neutral />
     ) : null,
-    weightDelta === 0 && repsDelta === 0 && rirDelta === 0 ? (
-      <span key="same" className="inline-flex items-center h-6 text-xs text-muted">
-        igual
+    unchanged ? (
+      <span key="same" className="text-sm text-muted">
+        Igual que la vez pasada
       </span>
     ) : null,
   ].filter(Boolean)
 
   return (
-    <div className="flex items-start gap-3 py-2.5 border-t border-line first:border-t-0">
+    <div className="flex items-start gap-3 py-2.5 border-t border-line/60 first:border-t-0">
       <span className="grid place-items-center size-6 mt-0.5 shrink-0 rounded-full bg-elevated text-xs text-muted tabular-nums">
         {row.position}
       </span>
 
       <div className="min-w-0 flex-1">
         {current ? (
-          <p className="text-sm tabular-nums">{formatSetLine(current)}</p>
+          <p className="text-body tabular-nums">{formatSetLine(current)}</p>
         ) : (
           <p className="text-sm text-muted">No la hiciste</p>
         )}
-        {previous && (
-          <p className="text-xs text-muted tabular-nums mt-0.5">antes {formatSetLine(previous)}</p>
+        {previous && !unchanged && (
+          <p className="text-sm text-muted tabular-nums">antes {formatSetLine(previous)}</p>
         )}
-        {pills.length > 0 && <div className="flex flex-wrap gap-1 mt-1.5">{pills}</div>}
+        {pills.length > 0 && <div className={cn('flex flex-wrap gap-1', !unchanged && 'mt-1.5')}>{pills}</div>}
       </div>
     </div>
   )

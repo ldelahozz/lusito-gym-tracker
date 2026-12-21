@@ -28,10 +28,10 @@ export function ConfirmDialog({
       description={description}
       footer={
         <>
-          <Button variant="ghost" onClick={onCancel}>
+          <Button className="flex-1" onClick={onCancel}>
             {cancelLabel}
           </Button>
-          <Button variant="primary" onClick={onConfirm}>
+          <Button variant="primary" className="flex-1" onClick={onConfirm}>
             {confirmLabel}
           </Button>
         </>

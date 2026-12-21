@@ -22,14 +22,24 @@ PC para armar rutinas y ver progreso. Funciona sin internet y se sincroniza sola
 
 ## Reglas fijas
 
-- Solo tema oscuro. **Nada blanco** en ningún lado. **Sin rojo ni verde**: el acento es azul
-  (`--color-accent`) con violeta para lo especial. Colores solo desde los tokens de
-  `src/styles/index.css`.
+- Solo tema oscuro (azul noche). **Nada blanco** en ningún lado. **Sin rojo ni verde**. Colores
+  solo desde los tokens de `src/styles/index.css`.
+- Cada color significa algo: cielo = calentamiento y esfuerzo fácil, azul = trabajo y botones,
+  violeta = récords, orquídea = notas y esfuerzo al límite. La guía para el usuario está en
+  `ColorGuideCard.tsx`; si cambia un significado, cambiarla también.
+- Cada rutina tiene su color (`Routine.tone`, reparto automático en `src/core/logic/tones.ts`).
+  Se pinta poniendo `data-tone` en un contenedor y usando `surface-tone`, `bg-tone-soft`, etc.
+- Letra: títulos y números con `font-display` (Archivo), lo demás Inter. Notas y explicaciones
+  con `note-text`, que es más ligera.
 - Claves de Firebase solo en `.env.local` (variables `VITE_FIREBASE_*`, ver `.env.example`),
   nunca en el código. El repo no debe contener claves ni datos de entrenamiento.
 - Primero el dispositivo: todo se guarda local al instante y se sube después. En conflicto
   **gana el celular** (`src/core/logic/conflict.ts`).
 - Textos de la app en español con acentos. Comentarios del código en español, sin acentos.
+- Registrar una serie tiene que poder hacerlo una persona mayor sin equivocarse: preguntas en
+  palabras simples, el botón dice lo que va a guardar, un doble toque no guarda dos veces, los
+  números raros se preguntan (`src/core/logic/setCheck.ts`) y guardar o borrar se deshace. Lo que
+  se usa poco va en el menú de tres puntos, nunca junto al botón de guardar.
 - Las pautas que se muestran (descansos, RIR, subir de peso, proteína, calorías) llevan fuente
   en `src/core/help.ts`. No agregar consejos sin fuente.
 
@@ -45,6 +55,11 @@ PC para armar rutinas y ver progreso. Funciona sin internet y se sincroniza sola
 
 ## Detalles que ya costaron tiempo
 
+- Actualizaciones (`src/core/appUpdate.ts`): la versión nueva se baja sola y recarga la página,
+  salvo si se está entrenando o escribiendo; ahí espera al cambio de pantalla. La versión que se
+  muestra es la fecha del último commit (no la hora de compilar, que cambiaría los archivos).
+- Un efecto de React no debe devolver `window.scrollTo(...)`: en Chrome nuevo es una promesa y la
+  app se queda en blanco. Usar llaves.
 - Animaciones de pantalla con `animation-fill-mode: backwards`: un `transform` que se queda
   aplicado rompe las barras `position: fixed` de adentro. Las barras fijas (descanso) van con
   `createPortal(document.body)`.

@@ -7,7 +7,7 @@ export function AppMark({ size = 40 }: { size?: number }) {
       aria-hidden="true"
     >
       <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 64 64">
-        <g fill="#4C8DFF">
+        <g fill="#5b9bff">
           <rect x="23" y="29.8" width="18" height="4.4" rx="2.2" />
           <rect x="18.6" y="22.4" width="6" height="19.2" rx="2.3" />
           <rect x="39.4" y="22.4" width="6" height="19.2" rx="2.3" />

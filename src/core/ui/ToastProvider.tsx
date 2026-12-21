@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Award, Check } from 'lucide-react'
+import { Check, Trophy } from 'lucide-react'
 import { ToastContext, type ToastAction, type ToastKind } from './toast-context'
 import { cn } from './cn'
 
@@ -16,8 +16,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const showToast = useCallback(
     (message: string, kind: ToastKind = 'info', action?: ToastAction) => {
       const id = nextId.current++
-      // Maximo tres a la vez: el mas viejo se va.
-      setToasts((current) => [...current.slice(-2), { id, message, kind, action }])
+      // Un aviso a la vez (y el record, que se queda): mas taparian lo que estas haciendo.
+      setToasts((current) => [...current.filter((toast) => toast.kind === 'record' && kind !== 'record').slice(-1), { id, message, kind, action }])
       setTimeout(() => dismiss(id), action ? 5000 : 2600)
     },
     [dismiss],
@@ -28,8 +28,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      {/* En el celular salen arriba: abajo estan el descanso y los botones que mas se tocan. */}
-      <div className="fixed inset-x-0 top-[calc(env(safe-area-inset-top)+4.25rem)] md:top-auto md:bottom-8 z-40 flex flex-col items-center gap-2 px-4 pointer-events-none">
+      {/* En el celular salen arriba, sobre la cabecera: abajo estan el descanso y los botones que mas se tocan. */}
+      <div className="fixed inset-x-0 top-[calc(env(safe-area-inset-top)+0.4rem)] md:top-auto md:bottom-8 z-40 flex flex-col items-center gap-2 px-4 pointer-events-none">
         {toasts.map((toast) => (
           <div
             key={toast.id}
@@ -44,7 +44,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           >
             {toast.kind === 'record' ? (
               <span className="grid place-items-center size-8 shrink-0 rounded-full bg-violet-soft text-violet animate-pop">
-                <Award size={17} />
+                <Trophy size={17} />
               </span>
             ) : (
               <span className="grid place-items-center size-7 shrink-0 rounded-full bg-accent-soft text-accent">

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Check, ChevronRight, Dumbbell, Moon } from 'lucide-react'
 import { Button } from '@/core/ui/Button'
 import { EmptyState } from '@/core/ui/EmptyState'
+import { RoutineBadge } from '@/core/ui/RoutineBadge'
 import { Modal } from '@/core/ui/Modal'
 import { Screen } from '@/core/ui/Screen'
 import { cn } from '@/core/ui/cn'
@@ -13,12 +14,14 @@ import {
   setDayRoutine,
   weekdayIndex,
 } from '@/core/logic/weekPlan'
+import { useRoutineTones } from '@/core/useRoutineTones'
 import { useData } from '@/core/sync/data-context'
 import { listRoutines } from '@/core/sync/selectors'
 
 export function WeekSplitScreen() {
   const { state, settings, save } = useData()
   const navigate = useNavigate()
+  const toneOf = useRoutineTones()
   const [editingDay, setEditingDay] = useState<number | null>(null)
 
   const routines = useMemo(() => listRoutines(state), [state])
@@ -65,19 +68,20 @@ export function WeekSplitScreen() {
                 return (
                   <button
                     key={day}
+                    data-tone={name ? toneOf(split[index]) : 'azul'}
                     type="button"
                     onClick={() => setEditingDay(index)}
                     className={cn(
                       'w-full flex items-center gap-3 min-h-16 px-4 py-3 rounded-card text-left',
                       'transition-[border-color,transform] duration-150 active:scale-[0.99]',
-                      isToday ? 'surface-hero' : 'surface-card hover:border-accent-dim',
+                      isToday ? 'surface-hero' : name ? 'surface-tint' : 'border border-line/60',
                     )}
                   >
                     <span className="w-20 shrink-0">
                       <span
                         className={cn(
                           'block text-sm',
-                          isToday ? 'text-accent-hi font-semibold' : 'text-muted',
+                          isToday ? 'text-tone-hi font-semibold' : 'text-soft',
                         )}
                       >
                         {day}
@@ -87,9 +91,12 @@ export function WeekSplitScreen() {
 
                     <span className="flex-1 min-w-0">
                       {name ? (
-                        <span className="block text-[15px] font-semibold truncate">{name}</span>
+                        <span className="flex items-center gap-3 min-w-0">
+                          <RoutineBadge name={name} tone={toneOf(split[index])} className="size-9 rounded-[12px] text-body" />
+                          <span className="text-body font-semibold truncate">{name}</span>
+                        </span>
                       ) : (
-                        <span className="flex items-center gap-1.5 text-[15px] text-muted">
+                        <span className="flex items-center gap-1.5 text-body text-muted">
                           <Moon size={15} />
                           Descanso
                         </span>
@@ -102,7 +109,7 @@ export function WeekSplitScreen() {
               })}
             </div>
 
-            <p className="text-xs text-muted px-1">
+            <p className="note-text px-1">
               Una misma rutina puede ir en varios días. Esto no te obliga a nada: siempre puedes
               entrenar otra rutina cualquier día.
             </p>
@@ -134,10 +141,11 @@ export function WeekSplitScreen() {
                 className={cn(
                   'w-full flex items-center gap-3 h-14 px-4 rounded-control text-left',
                   'border transition-colors duration-150',
-                  selected ? 'bg-accent-soft border-accent-dim text-accent-hi font-semibold' : 'surface-key',
+                  selected ? 'bg-accent-soft border-accent-dim text-accent-hi font-semibold' : 'surface-key border-transparent',
                 )}
               >
-                <span className="flex-1 min-w-0 truncate text-[15px]">{routine.name}</span>
+                <RoutineBadge name={routine.name} tone={toneOf(routine.id)} className="size-9 rounded-[12px] text-body" />
+                <span className="flex-1 min-w-0 truncate text-body">{routine.name}</span>
                 {selected && <Check size={18} className="shrink-0" />}
               </button>
             )
@@ -151,11 +159,11 @@ export function WeekSplitScreen() {
               'border transition-colors duration-150',
               editingDay !== null && split[editingDay] === null
                 ? 'bg-accent-soft border-accent-dim text-accent-hi font-semibold'
-                : 'surface-key text-muted',
+                : 'surface-key border-transparent text-soft',
             )}
           >
             <Moon size={16} className="shrink-0" />
-            <span className="flex-1 min-w-0 truncate text-[15px]">Descanso</span>
+            <span className="flex-1 min-w-0 truncate text-body">Descanso</span>
             {editingDay !== null && split[editingDay] === null && (
               <Check size={18} className="shrink-0" />
             )}

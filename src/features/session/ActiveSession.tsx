@@ -5,15 +5,19 @@ import {
   ChevronLeft,
   ChevronRight,
   Flag,
-  LayoutGrid,
+  ListChecks,
   Minus,
+  MoreHorizontal,
+  PanelBottom,
   Pause,
   Play,
   Plus,
+  Repeat,
   SkipForward,
   TrendingUp,
   Undo2,
 } from 'lucide-react'
+import { ActionSheet } from '@/core/ui/ActionSheet'
 import { Button } from '@/core/ui/Button'
 import { ConfirmDialog } from '@/core/ui/ConfirmDialog'
 import { Modal } from '@/core/ui/Modal'
@@ -21,6 +25,7 @@ import { IconButton } from '@/core/ui/IconButton'
 import { InfoTip } from '@/core/ui/InfoTip'
 import { cn } from '@/core/ui/cn'
 import { useToast } from '@/core/ui/toast-context'
+import { setTraining } from '@/core/appUpdate'
 import { useChrome } from '@/app/chrome-context'
 import { SyncIndicator } from '@/app/SyncIndicator'
 import { unlockAudio, notifyRestFinished, restFinishedFeedback, tapFeedback, vibrate } from '@/core/feedback'
@@ -35,6 +40,7 @@ import {
 } from '@/core/logic/restTimer'
 import { canFloat, closeFloating, isFloating, openFloating } from '@/core/floatingTimer'
 import { detectRecords, recordMessage, topRecord, type PrSet } from '@/core/logic/prs'
+import { setDoubt } from '@/core/logic/setCheck'
 import { renumberSets, rowCount, switchSetType } from '@/core/logic/setRows'
 import { finalSkipped, setSkipped, skippedLastTime, skippedOf } from '@/core/logic/skips'
 import { canSwap, effectiveLinks, setSwap, swapsOf } from '@/core/logic/swaps'
@@ -44,10 +50,12 @@ import { newId } from '@/core/model/ids'
 import type { Session, SetLog, SetType } from '@/core/model/types'
 import { useData } from '@/core/sync/data-context'
 import { exerciseName, listRoutineExercises } from '@/core/sync/selectors'
+import { useRoutineTones } from '@/core/useRoutineTones'
 import { useNow } from '@/core/useNow'
 import { useWakeLock } from '@/core/useWakeLock'
 import { ExercisePicker } from '@/features/routines/ExercisePicker'
-import { NotesPanel } from './NotesPanel'
+import { ExerciseListSheet, type ExerciseStatus } from './ExerciseListSheet'
+import { NotesPanel, PreviousNote } from './NotesPanel'
 import { RestBar } from './RestBar'
 import { SessionVideoButton } from './SessionVideoButton'
 import { SetRow, type SetDraft } from './SetRow'
@@ -67,6 +75,9 @@ type Row = {
   targetText: string | null
   defaults: SetDraft
 }
+
+/** Dos toques mas seguidos que esto son un doble toque, no dos series. */
+const DOUBLE_TAP_MS = 1000
 
 /** Cuanto se queda la barra de descanso despues de terminar, antes de quitarse sola. */
 const REST_DONE_LINGER_MS = 4000
@@ -89,9 +100,16 @@ export function ActiveSession({
 }) {
   const { state, settings, save, saveMany, remove } = useData()
   const { showToast } = useToast()
+  const toneOf = useRoutineTones()
   const { setHideHeader, hideNav, setHideNav } = useChrome()
   const now = useNow(true)
   useWakeLock(true)
+
+  // Una version nueva de la app espera a que termines.
+  useEffect(() => {
+    setTraining(true)
+    return () => setTraining(false)
+  }, [])
 
   // Modo enfoque: sin cabecera general ni barra de abajo mientras entrenas.
   useEffect(() => {
@@ -116,6 +134,11 @@ export function ActiveSession({
   const [drafts, setDrafts] = useState<Record<string, SetDraft>>({})
   const [confirmFinish, setConfirmFinish] = useState(false)
   const [swapping, setSwapping] = useState(false)
+  /** Serie con un numero raro, en espera de que confirmes. */
+  const [doubtFor, setDoubtFor] = useState<{ row: Row; text: string } | null>(null)
+  const lastSavedAt = useRef(0)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [listOpen, setListOpen] = useState(false)
   const alertedFor = useRef<number | null>(null)
   /** Salto automatico al siguiente ejercicio, pendiente de dispararse. */
   const advanceTimer = useRef<number | undefined>(undefined)
@@ -213,6 +236,7 @@ export function ActiveSession({
    * sola a la siguiente, sin quedar tapada por el descanso. Al cambiar de
    * ejercicio, vuelve arriba.
    */
+  const hasLogged = currentSets.length > 0
   const lastScroll = useRef<{ exercise: string; key: string | null } | null>(null)
   useEffect(() => {
     const previous = lastScroll.current
@@ -223,12 +247,14 @@ export function ActiveSession({
       return
     }
     if (!activeKey || previous?.key === activeKey) return
+    // Recien abierto y sin series hechas: que se vean el nombre, la meta y tu nota.
+    if (!previous && !hasLogged) return
     // Un instante despues: la serie recien abierta todavia se esta acomodando.
     const timer = window.setTimeout(() => {
       document.querySelector(`[data-set-key="${activeKey}"]`)?.scrollIntoView({ behavior, block: 'nearest' })
     }, 60)
     return () => window.clearTimeout(timer)
-  }, [activeKey, currentExerciseId])
+  }, [activeKey, currentExerciseId, hasLogged])
   const workDone = currentSets.filter((log) => log.type === 'work').length
 
   /** Ejercicios que marcaste como saltados en esta sesion. */
@@ -362,8 +388,24 @@ export function ActiveSession({
     showToast(recordMessage(top, currentName), 'record')
   }
 
-  const completeRow = (row: Row) => {
+  /**
+   * Antes de anotar: un doble toque no registra dos series, y un numero muy
+   * fuera de lo normal se pregunta primero.
+   */
+  const tryCompleteRow = (row: Row) => {
+    if (Date.now() - lastSavedAt.current < DOUBLE_TAP_MS) return
     unlockAudio()
+    const draft = draftOf(row)
+    const earlier = currentSets
+      .filter((log) => log.type === row.type && log.id !== row.log?.id)
+      .sort((a, b) => b.completedAt - a.completedAt)[0]
+    const text = setDoubt(draft, row.previous ?? earlier ?? null)
+    if (text) setDoubtFor({ row, text })
+    else completeRow(row)
+  }
+
+  const completeRow = (row: Row) => {
+    lastSavedAt.current = Date.now()
     tapFeedback(settings.vibration)
     const draft = draftOf(row)
     const rir = row.type === 'work' ? draft.rir : 0
@@ -475,7 +517,16 @@ export function ActiveSession({
       saveMany(changes.map((doc) => ({ collection: 'setLogs' as const, doc })))
     }
     setOpenKey(null)
-    showToast('Serie borrada')
+    // Borrar tambien se deshace: vuelve la misma serie, al final si su lugar ya se ocupo.
+    const deleted = row.log
+    showToast('Serie borrada', 'info', {
+      label: 'Deshacer',
+      onAction: () => {
+        const restored = { ...deleted, deleted: false, setIndex: remaining.filter((log) => log.type === deleted.type).length }
+        save('setLogs', restored)
+        checkRecords(restored)
+      },
+    })
   }
 
   const switchType = (row: Row) => {
@@ -618,7 +669,7 @@ export function ActiveSession({
       (log) => log.exerciseId === item.exerciseId && log.type === 'work',
     ).length
     const target = item.workSets.length
-    const status =
+    const status: ExerciseStatus =
       skipped.includes(item.exerciseId) && logged === 0
         ? 'skipped'
         : target > 0 && logged >= target
@@ -626,7 +677,15 @@ export function ActiveSession({
           : logged > 0
             ? 'partial'
             : 'pending'
-    return { id: item.id, exerciseId: item.exerciseId, status, current: index === exerciseIndex }
+    return {
+      id: item.id,
+      exerciseId: item.exerciseId,
+      name: exerciseName(state, item.exerciseId),
+      done: logged,
+      total: Math.max(target, logged),
+      status,
+      current: index === exerciseIndex,
+    }
   })
 
   const firstTarget = link?.workSets[0]
@@ -737,43 +796,89 @@ export function ActiveSession({
     return () => document.removeEventListener('visibilitychange', onVisibility)
   }, [])
 
-  const smallButton =
-    'inline-flex items-center gap-1 h-11 px-3.5 rounded-full surface-key text-sm text-muted hover:text-text transition-transform duration-100 active:scale-95 disabled:opacity-30 disabled:pointer-events-none'
+  const doneSets = segments.reduce((total, segment) => total + segment.done, 0)
+  const totalSets = segments.reduce(
+    (total, segment) => total + (segment.status === 'skipped' ? 0 : segment.total),
+    0,
+  )
+
+  /** Lo que se usa de vez en cuando vive en un menu, para dejar limpia la pantalla. */
+  const activeRow = rows.find((row) => row.key === activeKey)
+  const canRemove = (type: SetType) => rows.some((row) => row.type === type && !row.log)
+  const menuActions = [
+    ...(workDone === 0 && currentSets.length === 0
+      ? link?.swappedFrom
+        ? [{ icon: Undo2, label: 'Volver al ejercicio original', onSelect: () => swapExercise(null) }]
+        : [{ icon: ArrowLeftRight, label: 'Cambiar ejercicio solo por hoy', onSelect: () => setSwapping(true) }]
+      : []),
+    ...(workDone === 0 && !isSkipped
+      ? [{ icon: SkipForward, label: 'Saltar este ejercicio', onSelect: skipExercise }]
+      : []),
+    { icon: Plus, label: 'Agregar un calentamiento', onSelect: () => changeRowCount('warmup', 1) },
+    ...(canRemove('warmup')
+      ? [{ icon: Minus, label: 'Quitar un calentamiento', onSelect: () => changeRowCount('warmup', -1) }]
+      : []),
+    ...(canRemove('work')
+      ? [{ icon: Minus, label: 'Quitar una serie de trabajo', onSelect: () => changeRowCount('work', -1) }]
+      : []),
+    ...(activeRow
+      ? [
+          {
+            icon: Repeat,
+            label:
+              activeRow.type === 'work'
+                ? `Pasar la serie ${activeRow.position} a calentamiento`
+                : `Pasar el calentamiento ${activeRow.position} a serie de trabajo`,
+            onSelect: () => switchType(activeRow),
+          },
+        ]
+      : []),
+    {
+      icon: PanelBottom,
+      label: hideNav ? 'Mostrar el menú de abajo' : 'Ocultar el menú de abajo',
+      onSelect: () => setHideNav(!hideNav),
+    },
+    { icon: Flag, label: 'Finalizar sesión', onSelect: () => setConfirmFinish(true) },
+  ]
 
   return (
     <div className="min-h-full flex flex-col">
       <header className="sticky top-0 z-20 surface-glass border-b border-line/60 pt-safe">
         <div className="mx-auto max-w-3xl flex items-center gap-2 h-14 px-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-[15px] font-bold truncate">{routine?.name ?? 'Entrenamiento'}</p>
-            <p className="text-xs text-muted">
-              {links.length > 0 ? `Ejercicio ${exerciseIndex + 1} de ${links.length}` : 'Sin ejercicios'}
-            </p>
-          </div>
+          <button
+            type="button"
+            onClick={() => setListOpen(true)}
+            aria-label="Ver todos los ejercicios de hoy"
+            className="-ml-1 flex min-w-0 flex-1 items-center gap-2.5 rounded-control p-1 text-left transition-opacity duration-150 active:opacity-70"
+          >
+            <span data-tone={toneOf(session.routineId)} className="surface-tone grid size-10 shrink-0 place-items-center rounded-[13px]">
+              <ListChecks size={20} strokeWidth={2.1} />
+            </span>
+            <span className="min-w-0">
+              <span className="block font-display text-body font-bold truncate">
+                {routine?.name ?? 'Entrenamiento'}
+              </span>
+              <span className="block text-xs text-soft tabular-nums truncate">
+                {links.length > 0 ? `${doneSets} de ${totalSets} series` : 'Sin ejercicios'}
+              </span>
+            </span>
+          </button>
 
           <button
             type="button"
             onClick={togglePause}
             className={cn(
               'flex items-center gap-2 h-11 px-3.5 rounded-full surface-key transition-transform duration-100 active:scale-95',
-              paused && 'border-accent-dim',
+              paused && 'bg-accent-soft',
             )}
             aria-label={paused ? 'Reanudar cronómetro' : 'Pausar cronómetro'}
           >
             {paused ? <Play size={15} className="text-accent-hi" /> : <Pause size={15} className="text-muted" />}
-            <span className={cn('text-sm font-semibold tabular-nums', paused && 'text-accent-hi')}>
+            <span className={cn('text-body font-semibold tabular-nums', paused && 'text-accent-hi')}>
               {formatDuration(elapsed)}
             </span>
           </button>
 
-          <IconButton
-            icon={LayoutGrid}
-            label={hideNav ? 'Mostrar menú' : 'Ocultar menú'}
-            active={!hideNav}
-            onClick={() => setHideNav(!hideNav)}
-            className="md:hidden"
-            size={18}
-          />
           <SyncIndicator />
         </div>
 
@@ -790,13 +895,13 @@ export function ActiveSession({
               >
                 <span
                   className={cn(
-                    'h-1.5 w-full rounded-full transition-[background-color,box-shadow] duration-300',
+                    'h-2 w-full rounded-full transition-[background-color,box-shadow] duration-300',
                     segment.status === 'done' &&
-                      'bg-gradient-to-r from-accent to-violet shadow-[0_0_8px_-1px_rgb(76_141_255/0.8)]',
+                      'bg-gradient-to-r from-accent to-violet shadow-[0_0_8px_-1px_rgb(91_155_255/0.8)]',
                     segment.status === 'partial' && 'bg-accent/45',
                     segment.status === 'skipped' &&
-                      'bg-[repeating-linear-gradient(-45deg,#3a4150_0_3px,#1d222b_3px_6px)]',
-                    segment.status === 'pending' && 'bg-[#232a35]',
+                      'bg-[repeating-linear-gradient(-45deg,#48558a_0_3px,#1c2444_3px_6px)]',
+                    segment.status === 'pending' && 'bg-[#26305a]',
                     segment.current && 'ring-2 ring-accent/70 ring-offset-2 ring-offset-canvas',
                   )}
                 />
@@ -830,96 +935,66 @@ export function ActiveSession({
             className="flex flex-col gap-5 animate-slide-in"
             style={{ '--dir': slideDir } as React.CSSProperties}
           >
-            <div className="flex items-center gap-1">
-              <IconButton
-                icon={ChevronLeft}
-                label="Ejercicio anterior"
-                disabled={exerciseIndex === 0}
-                onClick={() => goToExercise(exerciseIndex - 1)}
-              />
-              <div className="flex-1 min-w-0 text-center">
-                <h1 className="text-[22px] leading-tight font-bold tracking-tight text-shine truncate">
+            <div className="flex items-start gap-2 pl-1">
+              <div className="flex-1 min-w-0">
+                <h1 className="text-title font-bold tracking-tight text-shine text-balance break-words line-clamp-3">
                   {currentName}
                 </h1>
-                <div className="mt-1.5 flex items-center justify-center gap-2 text-xs">
-                  <span className="px-2.5 py-0.5 rounded-full bg-accent-soft text-accent-hi font-medium whitespace-nowrap">
+                <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                  <span className="flex items-center gap-2 font-semibold text-accent-hi">
                     Meta {headTarget}
+                    <InfoTip topic="repRange" />
                   </span>
-                  <InfoTip topic="repRange" />
-                  <span className="text-muted tabular-nums whitespace-nowrap">
+                  <span className="text-muted tabular-nums">
                     {workDone} de {planned.work} hechas
                   </span>
-                </div>
+                </p>
               </div>
               <SessionVideoButton exerciseId={currentExerciseId} exerciseName={currentName} />
               <IconButton
-                icon={ChevronRight}
-                label="Siguiente ejercicio"
-                disabled={exerciseIndex === links.length - 1}
-                onClick={() => goToExercise(exerciseIndex + 1)}
+                icon={MoreHorizontal}
+                label="Opciones del ejercicio"
+                size={22}
+                className="surface-key text-text"
+                onClick={() => setMenuOpen(true)}
               />
             </div>
 
-            {isSkipped ? (
+            {isSkipped && (
               <div className="flex items-center gap-3 pl-3.5 pr-1.5 py-1.5 rounded-control surface-card">
-                <SkipForward size={16} className="text-muted shrink-0" />
+                <SkipForward size={17} className="text-muted shrink-0" />
                 <p className="flex-1 min-w-0 text-sm">Saltaste este ejercicio</p>
                 <Button size="sm" variant="ghost" onClick={unskipExercise}>
                   <Undo2 size={16} />
                   Deshacer
                 </Button>
               </div>
-            ) : (
-              (lastSkip || workDone === 0 || link.swappedFrom) && (
-                <div className="flex flex-col gap-2 -mt-2">
-                  {link.swappedFrom && (
-                    <p className="flex items-center justify-center gap-1.5 px-1 text-xs text-muted">
-                      <ArrowLeftRight size={13} className="shrink-0" />
-                      Solo hoy, en lugar de {exerciseName(state, link.swappedFrom)}
-                    </p>
-                  )}
-                  {lastSkip && (
-                    <p className="flex items-center justify-center gap-1.5 px-1 text-xs text-muted">
-                      <SkipForward size={13} className="shrink-0" />
-                      La vez pasada ({formatDate(lastSkip.startedAt)}) te lo saltaste
-                    </p>
-                  )}
-                  {workDone === 0 && (
-                    <div className="flex items-center justify-end gap-2">
-                      {/* Cambiar solo antes de registrar cualquier serie; saltar, antes de las de trabajo. */}
-                      {currentSets.length > 0 ? null : link.swappedFrom ? (
-                        <button type="button" onClick={() => swapExercise(null)} className={smallButton}>
-                          <Undo2 size={14} />
-                          Volver al original
-                        </button>
-                      ) : (
-                        <button type="button" onClick={() => setSwapping(true)} className={smallButton}>
-                          <ArrowLeftRight size={14} />
-                          Cambiar
-                        </button>
-                      )}
-                      <button type="button" onClick={skipExercise} className={smallButton}>
-                        <SkipForward size={14} />
-                        Saltar
-                      </button>
-                      <InfoTip topic="skip" />
-                    </div>
-                  )}
-                </div>
-              )
             )}
 
+            {!isSkipped && link.swappedFrom && (
+              <p className="flex items-center gap-2 px-1 -mt-2 text-sm text-muted">
+                <ArrowLeftRight size={15} className="shrink-0" />
+                Solo hoy, en lugar de {exerciseName(state, link.swappedFrom)}
+              </p>
+            )}
+            {!isSkipped && lastSkip && (
+              <p className="flex items-center gap-2 px-1 -mt-2 text-sm text-muted">
+                <SkipForward size={15} className="shrink-0" />
+                La vez pasada ({formatDate(lastSkip.startedAt)}) te lo saltaste
+              </p>
+            )}
+
+            <PreviousNote sessionId={session.id} exerciseId={currentExerciseId} />
+
             {!isSkipped && workDone === 0 && suggestion?.kind === 'increase' && (
-              <div className="flex items-center gap-3 p-3 pl-3.5 rounded-card surface-hero">
-                <span className="grid place-items-center size-10 shrink-0 rounded-full bg-accent-soft text-accent-hi">
-                  <TrendingUp size={19} />
-                </span>
+              <div className="flex items-center gap-3 p-3 pl-3.5 rounded-card surface-tint">
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold flex items-center gap-2">
-                    Hoy toca subir {formatWeight(suggestion.increment)} kg
+                  <p className="text-body font-semibold flex items-center gap-2">
+                    <TrendingUp size={19} className="shrink-0 text-accent-hi" />
+                    Sube {formatWeight(suggestion.increment)} kg hoy
                     <InfoTip topic="suggestion" />
                   </p>
-                  <p className="text-xs text-muted">La vez pasada llegaste al tope del rango en todas las series.</p>
+                  <p className="text-sm text-soft">La vez pasada llegaste al tope del rango en todas las series.</p>
                 </div>
                 {suggestionApplied ? (
                   <span className="flex items-center gap-1 text-xs font-semibold text-accent-hi shrink-0">
@@ -935,7 +1010,7 @@ export function ActiveSession({
             )}
 
             {!isSkipped && workDone === 0 && suggestionNote && (
-              <p className="flex items-center justify-center gap-2 px-2 -mt-2 text-xs text-muted text-center">
+              <p className="flex items-center gap-2 px-1 -mt-1 text-sm text-soft">
                 <span>{suggestionNote}</span>
                 <InfoTip topic="suggestion" />
               </p>
@@ -943,39 +1018,23 @@ export function ActiveSession({
 
             {(['warmup', 'work'] as const).map((type) => {
               const typeRows = rows.filter((row) => row.type === type)
-              const logged = currentSets.filter((log) => log.type === type).length
+              if (type === 'warmup' && typeRows.length === 0) return null
               return (
-                <section key={type} className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between gap-2 px-1">
-                    <h2 className="section-label">
+                <section
+                  key={type}
+                  data-tone={type === 'warmup' ? 'cielo' : 'azul'}
+                  className="flex flex-col gap-2"
+                >
+                  <div className="px-1">
+                    <h2 className="section-label flex items-center gap-2">
+                      <span aria-hidden="true" className="h-4 w-1 rounded-full bg-tone" />
                       {type === 'warmup' ? 'Calentamiento' : 'Series de trabajo'}
                     </h2>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        className={smallButton}
-                        disabled={typeRows.length <= logged || typeRows.length === 0}
-                        onClick={() => changeRowCount(type, -1)}
-                        aria-label={type === 'warmup' ? 'Quitar un calentamiento' : 'Quitar una serie'}
-                      >
-                        <Minus size={13} />
-                        Quitar
-                      </button>
-                      <button
-                        type="button"
-                        className={smallButton}
-                        onClick={() => changeRowCount(type, 1)}
-                        aria-label={type === 'warmup' ? 'Agregar un calentamiento' : 'Agregar una serie'}
-                      >
-                        <Plus size={13} />
-                        Agregar
-                      </button>
-                    </div>
                   </div>
 
                   {typeRows.length === 0 ? (
                     <p className="text-sm text-muted px-1 pb-1">
-                      {type === 'warmup' ? 'Sin calentamiento' : 'Sin series'}
+                      Sin series
                     </p>
                   ) : (
                     <div className="flex flex-col gap-2">
@@ -997,13 +1056,18 @@ export function ActiveSession({
                               setOpenKey(row.key)
                             }}
                             onChange={(draft) => setDraftOf(row, draft)}
-                            onComplete={() => completeRow(row)}
+                            onComplete={() => tryCompleteRow(row)}
                             onDelete={() => deleteRow(row)}
-                            onSwitchType={() => switchType(row)}
                           />
                         </div>
                       ))}
                     </div>
+                  )}
+                  {type === 'work' && !isSkipped && (
+                    <Button variant="ghost" size="sm" className="self-start" onClick={() => changeRowCount('work', 1)}>
+                      <Plus size={17} />
+                      Agregar otra serie
+                    </Button>
                   )}
                 </section>
               )
@@ -1011,10 +1075,35 @@ export function ActiveSession({
 
             <NotesPanel sessionId={session.id} exerciseId={currentExerciseId} />
 
-            <Button variant="ghost" onClick={() => setConfirmFinish(true)} className="mt-1">
-              <Flag size={18} />
-              Finalizar sesión
-            </Button>
+            {/* Al final de la pantalla, lo que sigue: a donde ir sin volver a subir. */}
+            <div className="flex gap-2">
+              {exerciseIndex > 0 && (
+                <Button
+                  size="lg"
+                  className="shrink-0"
+                  aria-label="Ejercicio anterior"
+                  onClick={() => goToExercise(exerciseIndex - 1)}
+                >
+                  <ChevronLeft size={20} />
+                </Button>
+              )}
+              {nextLink ? (
+                <Button size="lg" className="flex-1 min-w-0" onClick={() => goToExercise(exerciseIndex + 1)}>
+                  <span className="truncate">Sigue: {exerciseName(state, nextLink.exerciseId)}</span>
+                  <ChevronRight size={20} className="shrink-0" />
+                </Button>
+              ) : (
+                <Button
+                  size="lg"
+                  variant={pendingWorkSets === 0 ? 'primary' : 'secondary'}
+                  className="flex-1"
+                  onClick={() => setConfirmFinish(true)}
+                >
+                  <Flag size={19} />
+                  Finalizar sesión
+                </Button>
+              )}
+            </div>
           </div>
         )}
       </div>
@@ -1031,6 +1120,28 @@ export function ActiveSession({
         />
       )}
 
+      <ActionSheet
+        open={menuOpen}
+        title={currentName}
+        onClose={() => setMenuOpen(false)}
+        actions={menuActions}
+      />
+
+      <ExerciseListSheet
+        open={listOpen}
+        title={routine?.name ?? 'Entrenamiento'}
+        items={segments}
+        onClose={() => setListOpen(false)}
+        onPick={(index) => {
+          setListOpen(false)
+          goToExercise(index)
+        }}
+        onFinish={() => {
+          setListOpen(false)
+          setConfirmFinish(true)
+        }}
+      />
+
       <Modal
         open={swapping}
         onClose={() => setSwapping(false)}
@@ -1043,6 +1154,19 @@ export function ActiveSession({
       >
         <ExercisePicker onPick={(exerciseId, name) => swapExercise(exerciseId, name)} placeholder="Busca o escribe el ejercicio" />
       </Modal>
+
+      <ConfirmDialog
+        open={doubtFor !== null}
+        title="¿Está bien este número?"
+        description={doubtFor?.text}
+        cancelLabel="Corregir"
+        confirmLabel="Sí, guardar"
+        onCancel={() => setDoubtFor(null)}
+        onConfirm={() => {
+          if (doubtFor) completeRow(doubtFor.row)
+          setDoubtFor(null)
+        }}
+      />
 
       <ConfirmDialog
         open={confirmFinish}

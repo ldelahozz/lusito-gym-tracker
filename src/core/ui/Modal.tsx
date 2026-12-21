@@ -42,7 +42,7 @@ export function Modal({ open, onClose, title, description, children, footer, cla
         aria-label={title}
         onClick={(event) => event.stopPropagation()}
         className={cn(
-          'relative w-full md:max-w-md surface-sheet',
+          'relative w-full max-h-[88dvh] overflow-y-auto overscroll-contain md:max-w-md surface-sheet',
           'rounded-t-[26px] md:rounded-card',
           'p-5 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:pb-5 flex flex-col gap-4',
           'animate-[modal-in_180ms_ease-out]',
@@ -54,7 +54,7 @@ export function Modal({ open, onClose, title, description, children, footer, cla
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <h2 className="text-xl font-bold tracking-tight leading-tight">{title}</h2>
-            {description && <p className="text-sm text-muted mt-1 leading-relaxed">{description}</p>}
+            {description && <p className="note-text mt-1">{description}</p>}
           </div>
           <button
             type="button"

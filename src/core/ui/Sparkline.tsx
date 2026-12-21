@@ -32,17 +32,17 @@ export function Sparkline({ values, width = 96, height = 36, label }: Props) {
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label} className="shrink-0 overflow-visible">
       <defs>
         <linearGradient id={`${id}-line`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#4c8dff" stopOpacity="0.6" />
-          <stop offset="100%" stopColor="#8a74ff" />
+          <stop offset="0%" stopColor="var(--tone)" stopOpacity="0.55" />
+          <stop offset="100%" stopColor="var(--tone-hi)" />
         </linearGradient>
         <linearGradient id={`${id}-area`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#6f6bff" stopOpacity="0.28" />
-          <stop offset="100%" stopColor="#6f6bff" stopOpacity="0" />
+          <stop offset="0%" stopColor="var(--tone)" stopOpacity="0.28" />
+          <stop offset="100%" stopColor="var(--tone)" stopOpacity="0" />
         </linearGradient>
       </defs>
       <path d={area} fill={`url(#${id}-area)`} />
-      <path d={line} fill="none" stroke={`url(#${id}-line)`} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx={last.x} cy={last.y} r="3" fill="#8a74ff" stroke="#0d0f12" strokeWidth="1.5" />
+      <path d={line} fill="none" stroke={`url(#${id}-line)`} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={last.x} cy={last.y} r="3" fill="var(--tone-hi)" stroke="#0b0f1e" strokeWidth="1.5" />
     </svg>
   )
 }

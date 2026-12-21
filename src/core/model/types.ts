@@ -6,6 +6,7 @@
  * y si esta borrado (borrado logico: nunca se elimina de verdad al sincronizar).
  */
 import type { DeviceKind } from '@/core/logic/conflict'
+import type { RoutineTone } from '@/core/logic/tones'
 
 export type { DeviceKind }
 
@@ -30,6 +31,8 @@ export type Routine = SyncFields & {
   name: string
   order: number
   archived: boolean
+  /** Color elegido. Las rutinas viejas no lo traen: la app les reparte uno. */
+  tone?: RoutineTone
 }
 
 /** Objetivo de una serie planeada dentro de una rutina. */

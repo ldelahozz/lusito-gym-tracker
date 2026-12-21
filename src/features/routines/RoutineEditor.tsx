@@ -9,11 +9,14 @@ import { Field } from '@/core/ui/Field'
 import { IconButton } from '@/core/ui/IconButton'
 import { InfoTip } from '@/core/ui/InfoTip'
 import { Input } from '@/core/ui/Input'
+import { RoutineBadge } from '@/core/ui/RoutineBadge'
 import { NumberField } from '@/core/ui/NumberField'
 import { Screen } from '@/core/ui/Screen'
 import { cn } from '@/core/ui/cn'
 import { useToast } from '@/core/ui/toast-context'
 import { formatMinutesSeconds, formatRepRange } from '@/core/logic/format'
+import { ROUTINE_TONES, TONE_LABELS } from '@/core/logic/tones'
+import { useRoutineTones } from '@/core/useRoutineTones'
 import { newId } from '@/core/model/ids'
 import {
   DEFAULT_REST_SECONDS,
@@ -160,8 +163,8 @@ function ExerciseCard({
     <Card className={cn('overflow-hidden', expanded && 'border-accent-dim')}>
       <div className="flex items-center gap-2 p-3 pl-4">
         <button type="button" onClick={onToggle} className="flex-1 min-w-0 text-left">
-          <span className="block text-[15px] font-medium truncate">{name}</span>
-          <span className="block text-sm text-muted truncate">{summaryOf(link)}</span>
+          <span className="block text-body font-semibold">{name}</span>
+          <span className="block text-sm text-muted">{summaryOf(link)}</span>
         </button>
         <ChevronDown
           size={18}
@@ -243,6 +246,7 @@ export function RoutineEditor() {
   const navigate = useNavigate()
   const { state, settings, save, saveMany, remove } = useData()
   const { showToast } = useToast()
+  const toneOf = useRoutineTones()
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [adding, setAdding] = useState(false)
@@ -330,6 +334,40 @@ export function RoutineEditor() {
           />
         </Field>
 
+        <div className="flex items-center gap-4">
+          <RoutineBadge name={routine.name} tone={toneOf(routineId)} className="size-13 text-2xl" />
+          <div className="flex flex-1 flex-col gap-1" role="radiogroup" aria-label="Color de la rutina">
+            <span className="section-label">Color</span>
+            <div className="-ml-1.5 flex">
+              {ROUTINE_TONES.map((tone) => {
+                const selected = toneOf(routineId) === tone
+                return (
+                  <button
+                    key={tone}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    aria-label={TONE_LABELS[tone]}
+                    title={TONE_LABELS[tone]}
+                    data-tone={tone}
+                    onClick={() => save('routines', { ...routine, tone })}
+                    className="grid size-11 place-items-center rounded-full transition-transform duration-150 active:scale-90"
+                  >
+                    <span
+                      className={cn(
+                        'surface-tone grid size-8 place-items-center rounded-full',
+                        selected && 'ring-2 ring-tone ring-offset-2 ring-offset-canvas',
+                      )}
+                    >
+                      {selected && <Check size={16} strokeWidth={3} />}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+
         {links.length === 0 ? (
           <EmptyState
             icon={Dumbbell}
@@ -382,7 +420,7 @@ export function RoutineEditor() {
             <Check size={20} />
             Guardar rutina
           </Button>
-          <p className="text-xs text-muted text-center">
+          <p className="note-text text-center">
             Cada cambio se guarda solo mientras editas, aquí o en el celular.
           </p>
         </div>

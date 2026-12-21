@@ -35,7 +35,7 @@ export function ProfileCard() {
 
   return (
     <Card className="p-4 flex flex-col gap-4">
-      <p className="text-sm text-muted leading-relaxed">
+      <p className="note-text">
         Con tu peso (en Progreso) y estos datos, la app estima tu proteína y tus calorías de mantenimiento.
       </p>
 
@@ -95,7 +95,7 @@ export function ProfileCard() {
         </label>
       </div>
 
-      <p className="flex items-start gap-2 text-xs text-muted leading-relaxed">
+      <p className="flex items-start gap-2 note-text">
         <Lock size={14} className="shrink-0 mt-0.5" />
         Se guardan solo en tu cuenta, como el resto de tus datos. Nadie más los ve.
       </p>

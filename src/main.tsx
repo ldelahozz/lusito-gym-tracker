@@ -1,9 +1,10 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { registerSW } from 'virtual:pwa-register'
 import '@fontsource-variable/inter'
+import '@fontsource-variable/archivo/wdth.css'
 import './styles/index.css'
 import { App } from './app/App'
+import { startAppUpdates } from './core/appUpdate'
 import { requestPersistentStorage } from './core/platform'
 import { applyTextSize, readTextSize } from './core/textSize'
 
@@ -11,7 +12,7 @@ import { applyTextSize, readTextSize } from './core/textSize'
 applyTextSize(readTextSize())
 
 // Mantiene la app actualizada sola: al abrirla, si hay version nueva, se instala.
-registerSW({ immediate: true })
+startAppUpdates()
 
 // Pide al navegador que no borre los datos locales (clave en iPhone).
 void requestPersistentStorage()

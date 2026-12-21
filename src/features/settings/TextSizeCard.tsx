@@ -15,8 +15,8 @@ export function TextSizeCard() {
   return (
     <Card className="p-4 flex flex-col gap-3">
       <div>
-        <p className="text-[15px] font-semibold">Tamaño del texto</p>
-        <p className="text-sm text-muted mt-1 leading-relaxed">
+        <p className="text-body font-semibold">Tamaño del texto</p>
+        <p className="note-text mt-1">
           Agranda letras y botones de toda la app. Solo cambia en este dispositivo.
         </p>
       </div>

@@ -81,7 +81,7 @@ export function ExercisePicker({ onPick, placeholder = 'Escribe un ejercicio...'
             <button
               type="button"
               onClick={createFromQuery}
-              className="flex items-center gap-2 h-12 px-3 rounded-control text-left text-[15px] text-accent bg-accent-soft"
+              className="flex items-center gap-2 h-12 px-3 rounded-control text-left text-body text-accent bg-accent-soft"
             >
               <Plus size={18} className="shrink-0" />
               <span className="truncate">Crear &laquo;{trimmed}&raquo;</span>
@@ -94,7 +94,7 @@ export function ExercisePicker({ onPick, placeholder = 'Escribe un ejercicio...'
               type="button"
               onClick={() => pick(exercise.id, exercise.name)}
               className={cn(
-                'flex items-center h-12 px-3 rounded-control text-left text-[15px]',
+                'flex items-center h-12 px-3 rounded-control text-left text-body',
                 'text-text hover:bg-elevated transition-colors duration-150',
               )}
             >

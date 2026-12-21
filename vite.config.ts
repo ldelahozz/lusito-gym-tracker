@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
@@ -8,8 +9,21 @@ import { VitePWA } from 'vite-plugin-pwa'
 // https://<usuario>.github.io/lusito-gym-tracker/
 const REPO = '/lusito-gym-tracker/'
 
+/**
+ * La version es la fecha del ultimo commit, no la hora de compilar: asi la
+ * misma version da los mismos archivos en la PC y en GitHub.
+ */
+function appVersion(): string {
+  try {
+    return execSync('git log -1 --format=%cI', { encoding: 'utf8' }).trim()
+  } catch {
+    return ''
+  }
+}
+
 export default defineConfig(({ command }) => ({
   base: command === 'build' ? REPO : '/',
+  define: { __APP_VERSION__: JSON.stringify(appVersion()) },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
@@ -31,8 +45,8 @@ export default defineConfig(({ command }) => ({
         id: './',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#0D0F12',
-        theme_color: '#0D0F12',
+        background_color: '#0b0f1e',
+        theme_color: '#0b0f1e',
         categories: ['health', 'fitness', 'sports'],
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

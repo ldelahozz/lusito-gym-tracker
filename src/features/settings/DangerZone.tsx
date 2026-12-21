@@ -96,15 +96,15 @@ export function DangerZone() {
     <Card className="p-4 flex flex-col gap-5">
       <div className="flex items-start gap-3">
         <AlertTriangle size={20} className="text-muted shrink-0 mt-0.5" />
-        <p className="text-sm text-muted leading-relaxed">
+        <p className="note-text">
           Lo que borres aquí desaparece de la nube y de todos tus dispositivos. No se puede deshacer,
           salvo que tengas un respaldo. Exporta uno antes si tienes duda.
         </p>
       </div>
 
       <div className="flex flex-col gap-2">
-        <p className="text-[15px] font-medium">Todos los entrenamientos</p>
-        <p className="text-sm text-muted leading-relaxed">
+        <p className="text-body font-medium">Todos los entrenamientos</p>
+        <p className="note-text">
           Borra todas tus sesiones, series, notas y récords. Tus rutinas, ejercicios y ajustes se
           quedan: sirve para empezar de cero después de hacer pruebas.
         </p>
@@ -119,7 +119,7 @@ export function DangerZone() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <p className="text-[15px] font-medium">Rutinas archivadas</p>
+        <p className="text-body font-medium">Rutinas archivadas</p>
         {archivedRoutines.length === 0 ? (
           <p className="text-sm text-muted">
             No hay. Para borrar una rutina para siempre, primero archívala en Rutinas.
@@ -141,7 +141,7 @@ export function DangerZone() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <p className="text-[15px] font-medium">Ejercicios archivados</p>
+        <p className="text-body font-medium">Ejercicios archivados</p>
         {archivedExercises.length === 0 ? (
           <p className="text-sm text-muted">
             No hay. Para borrar un ejercicio para siempre, primero archívalo en Rutinas &rsaquo; Ejercicios.

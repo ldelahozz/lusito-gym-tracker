@@ -1,4 +1,5 @@
 /** Acciones sobre rutinas que se usan desde varias pantallas. */
+import { nextTone } from '@/core/logic/tones'
 import { newId } from '@/core/model/ids'
 import type { Routine } from '@/core/model/types'
 import type { CollectionName } from '@/core/sync/collections'
@@ -25,6 +26,7 @@ export function buildRoutineCopy(state: DataState, routine: Routine): SaveEntry[
         name: `${routine.name} (copia)`,
         order: nextOrder(listRoutines(state, true)),
         archived: false,
+        tone: nextTone(Object.values(state.routines)),
       } as NewDoc<'routines'>,
     },
   ]

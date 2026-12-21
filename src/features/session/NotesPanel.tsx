@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronDown, NotebookPen } from 'lucide-react'
-import { cn } from '@/core/ui/cn'
+import { NotebookPen } from 'lucide-react'
 import { newId } from '@/core/model/ids'
 import { useData } from '@/core/sync/data-context'
 import { findSessionNote } from '@/core/sync/selectors'
@@ -10,13 +9,9 @@ type Props = {
   exerciseId: string
 }
 
-/** Notas del ejercicio, guardadas por sesion. Colapsadas para no estorbar. */
-export function NotesPanel({ sessionId, exerciseId }: Props) {
-  const { state, save } = useData()
-  const [open, setOpen] = useState(false)
-  const [text, setText] = useState('')
-
-  const note = findSessionNote(state, sessionId, exerciseId)
+/** Lo que anotaste la vez pasada, a la vista antes de empezar el ejercicio. */
+export function PreviousNote({ sessionId, exerciseId }: Props) {
+  const { state } = useData()
 
   const previousNote = useMemo(() => {
     const sessions = Object.values(state.sessions)
@@ -28,6 +23,24 @@ export function NotesPanel({ sessionId, exerciseId }: Props) {
     }
     return null
   }, [state, sessionId, exerciseId])
+
+  if (!previousNote) return null
+  return (
+    <div data-tone="orquidea" className="surface-tint flex gap-3 rounded-control px-3.5 py-3">
+      <NotebookPen size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-tone" />
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-tone-hi">Tu nota de la vez pasada</p>
+        <p className="note-text whitespace-pre-line break-words">{previousNote}</p>
+      </div>
+    </div>
+  )
+}
+
+/** Nota de hoy: siempre lista para escribir, se guarda sola al salir del campo. */
+export function NotesPanel({ sessionId, exerciseId }: Props) {
+  const { state, save } = useData()
+  const [text, setText] = useState('')
+  const note = findSessionNote(state, sessionId, exerciseId)
 
   useEffect(() => {
     setText(note?.text ?? '')
@@ -43,42 +56,20 @@ export function NotesPanel({ sessionId, exerciseId }: Props) {
     }
   }
 
-  const hasContent = Boolean(note?.text.trim()) || Boolean(text.trim())
-
   return (
-    <div className="rounded-card surface-card overflow-hidden">
-      <button
-        type="button"
-        onClick={() => setOpen((value) => !value)}
-        className="w-full flex items-center gap-2 h-12 px-3 text-left"
-      >
-        <NotebookPen size={18} className={hasContent ? 'text-accent' : 'text-muted'} />
-        <span className="flex-1 text-sm text-muted truncate">
-          {hasContent ? (note?.text || text).trim() : 'Nota de este ejercicio'}
-        </span>
-        <ChevronDown
-          size={18}
-          className={cn('text-muted transition-transform duration-200 shrink-0', open && 'rotate-180')}
-        />
-      </button>
-
-      {open && (
-        <div className="px-3 pb-3 flex flex-col gap-2 border-t border-line pt-3">
-          {previousNote && (
-            <p className="text-xs text-muted leading-relaxed">
-              <span className="font-semibold">Última vez:</span> {previousNote}
-            </p>
-          )}
-          <textarea
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            onBlur={commit}
-            rows={3}
-            placeholder="Cómo se sintió, qué ajustar la próxima vez..."
-            className="w-full p-3 rounded-control surface-well text-text placeholder:text-muted/70 focus:border-accent-dim focus:outline-none resize-none"
-          />
-        </div>
-      )}
-    </div>
+    <label data-tone="orquidea" className="flex flex-col gap-2">
+      <span className="section-label flex items-center gap-2 px-1">
+        <NotebookPen size={17} aria-hidden="true" className="text-tone" />
+        Nota de hoy
+      </span>
+      <textarea
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        onBlur={commit}
+        rows={2}
+        placeholder="Cómo se sintió, qué ajustar la próxima vez..."
+        className="surface-well w-full resize-none rounded-control p-3.5 font-[380] leading-relaxed text-text placeholder:text-muted focus:border-tone-dim focus:outline-none [field-sizing:content]"
+      />
+    </label>
   )
 }

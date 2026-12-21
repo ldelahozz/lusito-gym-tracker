@@ -1,10 +1,10 @@
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 /** Colores de la paleta de la app: nada claro, un solo acento. */
-const ACCENT = '#4C8DFF'
-const LINE = '#262B33'
-const MUTED = '#8A919C'
-const CANVAS = '#0D0F12'
+const ACCENT = '#5b9bff'
+const LINE = '#2a3459'
+const MUTED = '#96a3c6'
+const CANVAS = '#0b0f1e'
 
 export type ChartPoint = {
   key: string
@@ -55,7 +55,7 @@ export function ProgressChart({
 }) {
   if (points.length < 2) {
     return (
-      <div className="h-[180px] grid place-items-center text-center px-6">
+      <div className="h-[210px] grid place-items-center text-center px-6">
         <p className="text-sm text-muted">
           La gráfica aparece a partir de la segunda vez que hagas este ejercicio.
         </p>
@@ -65,15 +65,21 @@ export function ProgressChart({
 
   const axis = {
     stroke: MUTED,
-    tick: { fill: MUTED, fontSize: 11 },
+    tick: { fill: MUTED, fontSize: 12 },
     tickLine: false,
     axisLine: false,
   } as const
 
   return (
-    <div className="h-[180px] -ml-2">
+    <div className="h-[210px] -ml-2">
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={points} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+        <AreaChart data={points} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+          <defs>
+            <linearGradient id="progress-area" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={ACCENT} stopOpacity={0.4} />
+              <stop offset="100%" stopColor={ACCENT} stopOpacity={0} />
+            </linearGradient>
+          </defs>
           <CartesianGrid stroke={LINE} vertical={false} />
           <XAxis dataKey="label" {...axis} minTickGap={20} />
           {/* Marcas enteras en el eje (60, 61, 62); el globo sigue mostrando el valor exacto. */}
@@ -88,18 +94,20 @@ export function ProgressChart({
             cursor={{ stroke: LINE }}
             content={(props) => <TooltipBox {...props} format={format} title={title} />}
           />
-          <Line
+          <Area
             type="monotone"
             dataKey="value"
             stroke={ACCENT}
-            strokeWidth={2}
-            dot={{ r: 3, fill: ACCENT, strokeWidth: 0 }}
+            strokeWidth={2.5}
+            fill="url(#progress-area)"
+            fillOpacity={1}
+            dot={points.length > 12 ? false : { r: 3, fill: ACCENT, fillOpacity: 1, strokeWidth: 0 }}
             // El aro del punto activo va del color del fondo: nada blanco en pantalla.
             activeDot={{ r: 5, fill: ACCENT, stroke: CANVAS, strokeWidth: 2 }}
             // Sin animacion de entrada: con ella la linea a veces no se dibuja.
             isAnimationActive={false}
           />
-        </LineChart>
+        </AreaChart>
       </ResponsiveContainer>
     </div>
   )

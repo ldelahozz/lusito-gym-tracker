@@ -1,24 +1,27 @@
 import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowDown, ArrowUp, Award, ChevronRight, Equal, SkipForward, Sparkles, TrendingUp } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronRight, Equal, SkipForward, Sparkles, TrendingUp, Trophy } from 'lucide-react'
 import { Card } from '@/core/ui/Card'
 import { EmptyState } from '@/core/ui/EmptyState'
 import { InfoTip } from '@/core/ui/InfoTip'
 import { BodyCard } from '@/features/body/BodyCard'
 import { ProgressRing } from '@/core/ui/ProgressRing'
 import { Screen } from '@/core/ui/Screen'
+import { RoutineBadge } from '@/core/ui/RoutineBadge'
 import { Sparkline } from '@/core/ui/Sparkline'
 import { cn } from '@/core/ui/cn'
 import { formatDate, formatWeight } from '@/core/logic/format'
 import { finishedSessions, routineSummary, routineVolumes } from '@/core/logic/progress'
 import { weekActivity } from '@/core/logic/weekPlan'
 import { PR_LABELS } from '@/core/logic/prs'
+import { useRoutineTones } from '@/core/useRoutineTones'
 import { useData } from '@/core/sync/data-context'
 import { exerciseName } from '@/core/sync/selectors'
 
 export function ProgressHome() {
   const { state, settings } = useData()
   const navigate = useNavigate()
+  const toneOf = useRoutineTones()
 
   const sets = useMemo(() => Object.values(state.setLogs), [state.setLogs])
   const sessions = useMemo(() => Object.values(state.sessions), [state.sessions])
@@ -64,30 +67,31 @@ export function ProgressHome() {
   const week = weekActivity({ sessions, split: settings.weeklySplit, now })
   const monthRecords = records30(state.personalRecords, sets, now)
 
-  const chip = 'inline-flex items-center gap-1 h-6 px-2 rounded-full text-xs font-medium whitespace-nowrap'
+  const chip = 'inline-flex items-center gap-1 h-7 px-2.5 rounded-full text-xs font-medium whitespace-nowrap'
 
   return (
     <Screen title="Progreso" description="Cómo vas en cada rutina, sesión contra sesión.">
       <div className="mx-auto w-full max-w-2xl flex flex-col gap-6">
-        <Card variant="hero" className="p-4 flex items-center gap-4 animate-rise">
+        <Card variant="hero" className="p-5 flex items-center gap-5">
           <ProgressRing
             value={week.planned > 0 ? week.done / week.planned : 0}
-            size={68}
+            size={92}
+            stroke={10}
             label={`${week.done} de ${week.planned} entrenos esta semana`}
           >
-            <span className="text-xl font-bold tabular-nums">
+            <span className="font-display text-title font-bold tabular-nums">
               {week.done}
-              <span className="text-xs text-muted font-semibold">/{week.planned}</span>
+              <span className="text-sm text-soft font-semibold">/{week.planned}</span>
             </span>
           </ProgressRing>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent-hi/85">Esta semana</p>
-            <p className="text-lg font-bold leading-snug">
+            <p className="text-sm font-semibold text-accent-hi">Esta semana</p>
+            <p className="font-display text-[22px] font-bold leading-snug">
               {week.planned > 0
                 ? `${week.done} de ${week.planned} entrenos`
                 : `${week.done} ${week.done === 1 ? 'entreno' : 'entrenos'}`}
             </p>
-            <p className="text-sm text-muted">
+            <p className="note-text mt-1">
               {monthRecords === 0
                 ? 'Sin récords en los últimos 30 días'
                 : `${monthRecords} ${monthRecords === 1 ? 'récord' : 'récords'} en los últimos 30 días`}
@@ -100,34 +104,39 @@ export function ProgressHome() {
             Tus rutinas
             <InfoTip topic="trend" />
           </h2>
-          {routines.map(({ routineId, name, archived, summary }, index) => {
+          {routines.map(({ routineId, name, archived, summary }) => {
             const volumes = routineVolumes({ sets, sessions, routineId })
             return (
               <button
                 key={routineId}
                 type="button"
                 onClick={() => navigate(`/progreso/rutina/${routineId}`)}
-                className="surface-card w-full flex flex-col gap-3 p-4 rounded-card text-left transition-[transform,border-color] duration-150 active:scale-[0.99] hover:border-accent-dim animate-rise"
-                style={{ animationDelay: `${60 + index * 50}ms` }}
+                data-tone={toneOf(routineId)}
+                className="surface-tint w-full flex flex-col gap-3 p-4 rounded-card text-left transition-transform duration-150 active:scale-[0.99]"
               >
                 <div className="w-full flex items-center gap-3">
+                  <RoutineBadge name={name} tone={toneOf(routineId)} />
                   <div className="min-w-0 flex-1">
-                    <p className="text-[17px] font-bold tracking-tight truncate">
+                    <p className="font-display text-lg font-bold truncate">
                       {name}
                       {archived && <span className="text-muted text-sm font-normal"> &middot; archivada</span>}
                     </p>
-                    <p className="text-xs text-muted mt-0.5">
+                    <p className="text-sm text-muted">
                       {summary.sessions} {summary.sessions === 1 ? 'sesión' : 'sesiones'}
-                      {summary.lastAt !== null && ` · última ${formatDate(summary.lastAt)}`}
+                      {summary.lastAt !== null && (
+                        <>
+                          {' · '}
+                          <span className="whitespace-nowrap">última {formatDate(summary.lastAt)}</span>
+                        </>
+                      )}
                     </p>
                   </div>
-                  <Sparkline values={volumes} label={`Volumen de las últimas ${volumes.length} sesiones`} />
+                  <Sparkline values={volumes} width={72} label={`Volumen de las últimas ${volumes.length} sesiones`} />
                   <ChevronRight size={18} className="text-muted shrink-0" />
                 </div>
 
                 {summary.sessions > 0 && (
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-xs text-muted mr-0.5">Última vez</span>
                     {summary.up > 0 && (
                       <span className={cn(chip, 'bg-accent-soft text-accent-hi')}>
                         <ArrowUp size={12} />
@@ -176,24 +185,24 @@ export function ProgressHome() {
               Récords recientes
               <InfoTip topic="records" />
             </h2>
-            <Card className="flex flex-col divide-y divide-white/[0.06] overflow-hidden">
+            <Card className="flex flex-col divide-y divide-line/60 overflow-hidden">
             {records.map((record) => (
                 <button
                   key={record.id}
                   type="button"
                   onClick={() => navigate(`/progreso/ejercicio/${record.exerciseId}`)}
-                  className="w-full p-3 flex items-center gap-3 text-left transition-colors duration-150 active:bg-white/[0.03]"
+                  className="w-full p-3 flex items-center gap-3 text-left transition-colors duration-150 active:bg-accent/8"
                 >
-                  <span className="grid place-items-center size-10 shrink-0 rounded-[13px] bg-violet-soft border border-violet-dim text-violet">
-                    <Award size={18} />
+                  <span className="grid place-items-center size-11 shrink-0 rounded-control bg-violet-soft text-violet">
+                    <Trophy size={20} />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold truncate">{exerciseName(state, record.exerciseId)}</p>
-                    <p className="text-xs text-muted">
+                    <p className="text-body font-semibold line-clamp-2">{exerciseName(state, record.exerciseId)}</p>
+                    <p className="text-sm text-muted">
                       {PR_LABELS[record.kind]} &middot; {formatDate(record.achievedAt)}
                     </p>
                   </div>
-                  <span className="shrink-0 text-base font-bold tracking-tight tabular-nums">
+                  <span className="shrink-0 font-display text-lg font-bold tabular-nums text-violet">
                     {record.kind === 'reps'
                       ? `${record.value} reps`
                       : `${formatWeight(Math.round(record.value * 10) / 10)} kg`}

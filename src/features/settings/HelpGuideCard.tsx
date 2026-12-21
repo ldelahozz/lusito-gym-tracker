@@ -22,16 +22,16 @@ const ORDER: HelpKey[] = [
 /** Todas las explicaciones de los globos "?", juntas en un solo lugar. */
 export function HelpGuideCard() {
   return (
-    <Card className="flex flex-col divide-y divide-white/[0.06] overflow-hidden">
+    <Card className="flex flex-col divide-y divide-line/60 overflow-hidden">
       {ORDER.map((key) => {
         const topic = HELP[key]
         return (
           <details key={key} className="group">
             <summary className="flex items-center gap-3 min-h-12 px-4 py-2.5 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-              <span className="flex-1 text-[15px]">{topic.title}</span>
+              <span className="flex-1 text-body">{topic.title}</span>
               <ChevronDown size={17} className="text-muted shrink-0 transition-transform duration-200 group-open:rotate-180" />
             </summary>
-            <div className="px-4 pb-4 -mt-1 flex flex-col gap-2 text-sm leading-relaxed text-[#c9cfd8]">
+            <div className="px-4 pb-4 -mt-1 flex flex-col gap-2 note-text">
               {topic.body.map((paragraph) => (
                 <p key={paragraph}>{paragraph}</p>
               ))}

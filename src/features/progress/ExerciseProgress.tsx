@@ -67,7 +67,7 @@ function Chip({
       className={cn(
         'shrink-0 h-11 px-3.5 rounded-control text-sm whitespace-nowrap transition-colors duration-150',
         active
-          ? 'bg-accent text-canvas font-medium'
+          ? 'surface-glow font-semibold'
           : 'surface-well text-muted hover:text-text',
       )}
     >
@@ -78,12 +78,12 @@ function Chip({
 
 function Stat({ label, value, help }: { label: string; value: string; help?: HelpKey }) {
   return (
-    <div className="flex-1 min-w-0 p-3 rounded-control surface-card text-center">
-      <p className="text-xs text-muted truncate flex items-center justify-center gap-1.5">
+    <div className="flex-1 min-w-0 px-2 py-3 rounded-control surface-card text-center flex flex-col justify-between gap-1">
+      <p className="text-xs text-muted flex items-center justify-center gap-1.5">
         {label}
         {help && <InfoTip topic={help} />}
       </p>
-      <p className="text-lg font-semibold tabular-nums">{value}</p>
+      <p className="font-display text-[21px] font-bold tabular-nums">{value}</p>
     </div>
   )
 }
@@ -161,7 +161,7 @@ export function ExerciseProgress() {
   return (
     <Screen title={name} description="Cada vez que lo hiciste, frente a la anterior." actions={back}>
       <div className="mx-auto w-full max-w-2xl flex flex-col gap-4">
-        <h1 className="md:hidden text-[26px] leading-tight font-bold tracking-tight text-shine truncate">{name}</h1>
+        <h1 className="md:hidden text-title font-bold tracking-tight text-shine break-words">{name}</h1>
 
         {fromRoutine && (
           <div className="flex gap-2 overflow-x-auto no-scrollbar">

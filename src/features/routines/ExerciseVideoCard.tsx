@@ -65,7 +65,7 @@ export function ExerciseVideoCard({ exerciseId, exerciseName }: Props) {
 
       {error && <p className="text-sm text-muted">{error}</p>}
 
-      <p className="text-xs text-muted leading-relaxed">
+      <p className="note-text">
         Opcional. Se guarda solo en este dispositivo: no se sube a la nube, no ocupa espacio de tu
         cuenta y no entra en el respaldo.
       </p>

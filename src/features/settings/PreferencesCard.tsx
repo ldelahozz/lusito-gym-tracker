@@ -89,7 +89,7 @@ export function PreferencesCard() {
           ) : (
             <BellOff size={18} className="text-muted shrink-0" />
           )}
-          <p className="flex-1 text-xs text-muted leading-relaxed">
+          <p className="flex-1 note-text">
             {permission === 'granted'
               ? 'Recibirás un aviso del sistema aunque la app esté en segundo plano.'
               : 'Permite los avisos para enterarte del fin del descanso con la app cerrada.'}

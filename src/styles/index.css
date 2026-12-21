@@ -5,24 +5,52 @@
    Estos tokens generan utilidades de Tailwind (bg-surface, text-muted, ...)
 ------------------------------------------------------------------- */
 @theme {
-  --color-canvas: #0d0f12;
-  --color-surface: #14171b;
-  --color-elevated: #1b1f25;
-  --color-line: #262b33;
-  --color-text: #e6e8eb;
-  --color-muted: #8a919c;
-  --color-accent: #4c8dff;
-  --color-accent-hi: #7aabff;
-  --color-accent-soft: rgb(76 141 255 / 0.12);
-  --color-accent-dim: rgb(76 141 255 / 0.45);
-  /* Segundo acento: solo para lo especial (records, festejos, lo que va ahora). */
-  --color-violet: #8a74ff;
-  --color-violet-soft: rgb(124 92 255 / 0.14);
-  --color-violet-dim: rgb(124 92 255 / 0.45);
-  /* Texto claro sobre fondos azules: nunca blanco puro. */
+  /* Fondo azul noche: con color propio, nunca gris ni negro puro. */
+  --color-canvas: #0b0f1e;
+  --color-surface: #121831;
+  --color-elevated: #1c2444;
+  --color-line: #2a3459;
+
+  /* Jerarquia del texto: lo importante claro y firme; lo de apoyo, mas suave. */
+  --color-text: #e4e9f8;
+  --color-soft: #bfc9e4;
+  --color-muted: #96a3c6;
+
+  --color-accent: #5b9bff;
+  --color-accent-hi: #94beff;
+  --color-accent-soft: rgb(91 155 255 / 0.15);
+  --color-accent-dim: rgb(91 155 255 / 0.5);
+  /* Violeta: solo para lo especial (records, festejos). */
+  --color-violet: #a48fff;
+  --color-violet-soft: rgb(140 112 255 / 0.18);
+  --color-violet-dim: rgb(140 112 255 / 0.5);
+  /* Cielo: calentamiento y esfuerzo facil. */
+  --color-sky: #62cdff;
+  --color-sky-soft: rgb(98 205 255 / 0.14);
+  /* Orquidea: tus notas y el esfuerzo al limite. */
+  --color-orchid: #d495fa;
+  --color-orchid-soft: rgb(212 149 250 / 0.13);
+  /* Texto oscuro sobre botones y fondos de color. */
   --color-ink: #07101f;
 
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: 'Archivo Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Escala de letra: un punto mas grande que la de fabrica. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.45;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.35;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.35;
+  --text-title: 1.75rem;
+  --text-title--line-height: 1.12;
+  --text-hero: 2.5rem;
+  --text-hero--line-height: 1.02;
 
   --radius-card: 20px;
   --radius-control: 14px;
@@ -39,9 +67,52 @@
   --animate-num-tick: num-tick 200ms var(--ease-out-soft);
 }
 
+/* El tono de cada rutina: lo pone data-tone y lo heredan sus hijos. */
+@theme inline {
+  --color-tone: var(--tone);
+  --color-tone-hi: var(--tone-hi);
+  --color-tone-soft: color-mix(in srgb, var(--tone) 17%, transparent);
+  --color-tone-dim: color-mix(in srgb, var(--tone) 48%, transparent);
+}
+
 @layer base {
   :root {
     color-scheme: dark;
+  }
+
+  :root,
+  [data-tone='azul'] {
+    --tone: #5b9bff;
+    --tone-hi: #94beff;
+    --tone-end: #7c7bff;
+  }
+  [data-tone='violeta'] {
+    --tone: #a48fff;
+    --tone-hi: #c3b5ff;
+    --tone-end: #d083f5;
+  }
+  [data-tone='cielo'] {
+    --tone: #62cdff;
+    --tone-hi: #a0e1ff;
+    --tone-end: #5b9bff;
+  }
+  [data-tone='orquidea'] {
+    --tone: #d495fa;
+    --tone-hi: #e5bdfd;
+    --tone-end: #a48fff;
+  }
+  [data-tone='indigo'] {
+    --tone: #8490ff;
+    --tone-hi: #b1b9ff;
+    --tone-end: #62b0ff;
+  }
+
+  /* Titulos y numeros protagonistas: letra ancha, como la grabada en los discos. */
+  h1,
+  h2,
+  .font-display {
+    font-family: var(--font-display);
+    font-stretch: 108%;
   }
 
   html,
@@ -59,10 +130,10 @@
   body {
     margin: 0;
     background-color: var(--color-canvas);
-    /* Solo una luz azul-violeta muy tenue arriba, que se desvanece: fondo limpio. */
+    /* Luz azul y violeta arriba, que se desvanece hacia el azul noche. */
     background-image:
-      radial-gradient(90% 32rem at 85% -8rem, rgb(124 92 255 / 0.1), transparent 70%),
-      radial-gradient(110% 30rem at 10% -6rem, rgb(76 141 255 / 0.13), transparent 70%);
+      radial-gradient(90% 34rem at 100% -8rem, rgb(140 112 255 / 0.24), transparent 72%),
+      radial-gradient(100% 32rem at 0% -8rem, rgb(91 155 255 / 0.24), transparent 72%);
     background-repeat: no-repeat;
     color: var(--color-text);
     font-family: var(--font-sans);
@@ -114,7 +185,7 @@
     border-radius: 999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #333a44;
+    background: #3a4675;
   }
 
   :focus-visible {
@@ -145,66 +216,109 @@
    avisos) lleva sombra.
 ------------------------------------------------------------------- */
 @layer components {
-  /* Tarjeta normal: una capa translucida, sin sombra. */
+  /* Tarjeta normal: una capa azul apenas mas clara que el fondo. */
   .surface-card {
-    background-color: rgb(255 255 255 / 0.035);
-    border: 1px solid rgb(255 255 255 / 0.06);
+    background-color: rgb(125 150 235 / 0.09);
+    border: 1px solid transparent;
   }
 
-  /* Tarjeta protagonista: la unica con luz de color. */
+  /* Tarjeta con luz del tono de la rutina (azul si no hay). */
   .surface-hero {
-    background-color: rgb(255 255 255 / 0.03);
+    background-color: #182042;
+    background-image: radial-gradient(120% 130% at 0% 0%, color-mix(in srgb, var(--tone) 34%, transparent), transparent 70%);
+    border: 1px solid transparent;
+  }
+
+  /* La protagonista de Entrenar: color pleno. Solo una por pantalla. */
+  .surface-stage {
+    color: var(--color-ink);
     background-image:
-      radial-gradient(90% 80% at 100% 0%, rgb(124 92 255 / 0.2), transparent 62%),
-      radial-gradient(90% 80% at 0% 0%, rgb(76 141 255 / 0.16), transparent 64%);
-    border: 1px solid rgb(122 150 255 / 0.16);
+      radial-gradient(90% 120% at 100% 100%, var(--tone-end), transparent 70%),
+      linear-gradient(135deg, var(--tone-hi), var(--tone) 60%);
+    box-shadow: 0 24px 50px -30px var(--tone);
+  }
+
+  /* Boton oscuro sobre color pleno. */
+  .surface-ink {
+    color: var(--color-text);
+    background-color: var(--color-canvas);
+  }
+
+  /* Renglon con un velo del tono, sin contorno. */
+  .surface-tint {
+    background-color: rgb(125 150 235 / 0.08);
+    background-image: linear-gradient(100deg, color-mix(in srgb, var(--tone) 13%, transparent), transparent 60%);
+    border: 1px solid transparent;
+  }
+
+  /* La serie que toca ahora: lo unico con contorno de color en la lista. */
+  .surface-active {
+    background-color: #182042;
+    border: 1.5px solid color-mix(in srgb, var(--tone) 60%, transparent);
   }
 
   /* Hoja que sube desde abajo (ventanas): flota, asi que si lleva sombra. */
   .surface-sheet {
-    background-color: #181c22;
-    border: 1px solid rgb(255 255 255 / 0.07);
-    box-shadow: 0 -20px 50px -24px rgb(0 0 0 / 0.9);
+    background-color: #161d38;
+    border: 1px solid rgb(140 165 245 / 0.16);
+    box-shadow: 0 -20px 50px -24px rgb(3 6 18 / 0.9);
   }
 
-  /* Hueco donde van los numeros que se ajustan: apenas mas oscuro. */
+  /* Hueco donde van los numeros que se ajustan: mas oscuro que su tarjeta. */
   .surface-well {
-    background-color: rgb(0 0 0 / 0.22);
-    border: 1px solid rgb(255 255 255 / 0.05);
+    background-color: rgb(5 8 22 / 0.42);
+    border: 1px solid rgb(140 165 245 / 0.1);
   }
 
   /* Boton secundario: plano y suave. */
   .surface-key {
-    background-color: rgb(255 255 255 / 0.065);
+    background-color: rgb(140 165 245 / 0.14);
   }
 
-  /* Boton principal: azul que se va a violeta. */
+  /* Boton principal y todo lo ya hecho: azul que se va a violeta. */
   .surface-glow {
     color: var(--color-ink);
-    background-image: linear-gradient(135deg, #74a8ff 0%, #4c8dff 50%, #6f6bff 100%);
-    box-shadow: 0 8px 22px -12px rgb(76 141 255 / 0.75);
+    background-image: linear-gradient(120deg, #6fb2ff 0%, #6b98ff 45%, #a48fff 100%);
+    box-shadow: 0 10px 26px -14px rgb(107 152 255 / 0.9);
+  }
+
+  /* Lleno con el tono de la rutina: insignias y dias entrenados. */
+  .surface-tone {
+    color: var(--color-ink);
+    background-image: linear-gradient(135deg, var(--tone-hi), var(--tone) 45%, var(--tone-end));
   }
 
   /* Cristal: barras fijas que dejan ver lo de atras, desenfocado. */
   .surface-glass {
-    background-color: rgb(13 15 18 / 0.78);
-    -webkit-backdrop-filter: blur(18px) saturate(140%);
-    backdrop-filter: blur(18px) saturate(140%);
+    background-color: rgb(12 17 36 / 0.82);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
   }
 
   /* Titulo protagonista con un degradado apenas perceptible. */
   .text-shine {
-    background-image: linear-gradient(180deg, #e6e8eb 0%, #b9c6ef 100%);
+    background-image: linear-gradient(100deg, #e4e9f8 30%, var(--tone-hi) 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
 
-  /* Etiqueta de seccion: discreta, sin mayusculas que griten. */
+  /* Titulo de seccion: se lee, pero no compite con lo de adentro. */
   .section-label {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--color-muted);
+    font-family: var(--font-display);
+    font-stretch: 104%;
+    font-size: 1rem;
+    font-weight: 650;
+    line-height: 1.3;
+    color: var(--color-soft);
+  }
+
+  /* Notas y explicaciones: letra ligera y con aire. */
+  .note-text {
+    font-size: 0.9375rem;
+    font-weight: 380;
+    line-height: 1.55;
+    color: var(--color-soft);
   }
 }
 

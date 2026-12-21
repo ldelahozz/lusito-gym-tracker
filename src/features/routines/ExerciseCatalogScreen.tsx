@@ -138,7 +138,7 @@ export function ExerciseCatalogScreen() {
             return (
               <Card key={exercise.id} className="p-3 pl-4 flex flex-col gap-2">
                 <div className="min-w-0">
-                  <p className="text-[15px] font-medium truncate">{exercise.name}</p>
+                  <p className="text-body font-medium truncate">{exercise.name}</p>
                   <p className="text-sm text-muted">
                     {routines === 0 ? 'En ninguna rutina' : `En ${routines} ${routines === 1 ? 'rutina' : 'rutinas'}`}
                     {sets > 0 ? ` · ${sets} series registradas` : ''}
@@ -237,8 +237,8 @@ export function ExerciseCatalogScreen() {
               onClick={() => setMergeTargetId(candidate.id)}
               className={
                 mergeTargetId === candidate.id
-                  ? 'flex items-center h-12 px-3 rounded-control text-left text-[15px] bg-accent-soft text-accent'
-                  : 'flex items-center h-12 px-3 rounded-control text-left text-[15px] hover:bg-surface'
+                  ? 'flex items-center h-12 px-3 rounded-control text-left text-body bg-accent-soft text-accent'
+                  : 'flex items-center h-12 px-3 rounded-control text-left text-body hover:bg-surface'
               }
             >
               <span className="truncate">{candidate.name}</span>
@@ -246,7 +246,7 @@ export function ExerciseCatalogScreen() {
           ))}
         </div>
         {mergeTargetId && (
-          <p className="text-sm text-muted leading-relaxed">
+          <p className="note-text">
             &laquo;{merging?.name}&raquo; desaparecerá del catálogo y sus series quedarán registradas
             en &laquo;{targetName}&raquo;.
           </p>

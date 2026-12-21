@@ -26,11 +26,11 @@ export function ProgressRing({ value, size = 56, stroke = 6, children, label }: 
       <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#6aa2ff" />
-            <stop offset="100%" stopColor="#8a74ff" />
+            <stop offset="0%" stopColor="var(--tone-hi)" />
+            <stop offset="100%" stopColor="var(--tone-end)" />
           </linearGradient>
         </defs>
-        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="#232a36" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="#26305a" strokeWidth={stroke} />
         {clamped > 0 && (
           <circle
             cx={size / 2}

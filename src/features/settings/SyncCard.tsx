@@ -17,8 +17,8 @@ export function SyncCard() {
   return (
     <Card className="p-4 flex flex-col gap-3">
       <div>
-        <p className="text-[15px] font-semibold">Sincronización</p>
-        <p className="text-sm text-muted mt-1 leading-relaxed">
+        <p className="text-body font-semibold">Sincronización</p>
+        <p className="note-text mt-1">
           Al abrir, la app solo baja de la nube lo que cambió. Si algo no cuadra entre tu celular y tu
           PC, esto vuelve a bajar todo tu historial una vez. No borra nada.
         </p>

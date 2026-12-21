@@ -70,8 +70,8 @@ export function GuestsCard() {
   return (
     <Card className="p-4 flex flex-col gap-4">
       <div>
-        <p className="text-[15px] font-semibold">Lista de invitados</p>
-        <p className="text-sm text-muted mt-1 leading-relaxed">
+        <p className="text-body font-semibold">Lista de invitados</p>
+        <p className="note-text mt-1">
           Solo estos correos pueden entrar a la app. Cada quien tiene su propio espacio privado: tú no
           ves sus datos ni ellos los tuyos.
         </p>

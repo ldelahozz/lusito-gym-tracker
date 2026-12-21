@@ -135,13 +135,13 @@ export function InfoTip({ topic, className }: { topic: HelpKey; className?: stri
             <span
               aria-hidden="true"
               className={cn(
-                'absolute size-3 rotate-45 bg-[#181c22] border-white/[0.07]',
+                'absolute size-3 rotate-45 bg-[#161d38] border-line',
                 position.above ? '-bottom-1.5 border-r border-b' : '-top-1.5 border-l border-t',
               )}
               style={{ left: position.arrow - 6 }}
             />
             <div className="flex items-start gap-2">
-              <p className="flex-1 text-[15px] font-semibold leading-snug">{help.title}</p>
+              <p className="flex-1 text-body font-semibold leading-snug">{help.title}</p>
               <button
                 type="button"
                 onClick={close}
@@ -151,7 +151,7 @@ export function InfoTip({ topic, className }: { topic: HelpKey; className?: stri
                 <X size={16} />
               </button>
             </div>
-            <div className="mt-1.5 flex flex-col gap-2 text-sm leading-relaxed text-[#c9cfd8]">
+            <div className="mt-1.5 flex flex-col gap-2 note-text">
               {help.body.map((paragraph) => (
                 <p key={paragraph}>{paragraph}</p>
               ))}

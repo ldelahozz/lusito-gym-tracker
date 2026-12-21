@@ -60,6 +60,7 @@ function SetLine({
       <div className="grid grid-cols-2 gap-2">
         <NumberField
           compact
+          live
           value={draft.weightKg}
           onChange={(weightKg) => setDraft({ ...draft, weightKg })}
           min={0}
@@ -71,6 +72,7 @@ function SetLine({
         />
         <NumberField
           compact
+          live
           value={draft.reps}
           onChange={(reps) => setDraft({ ...draft, reps })}
           min={0}
@@ -80,6 +82,7 @@ function SetLine({
         />
         <NumberField
           compact
+          live
           value={draft.rir}
           onChange={(rir) => setDraft({ ...draft, rir })}
           min={0}

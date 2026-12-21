@@ -1,10 +1,12 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { AppMark } from './AppMark'
 import { ChromeContext } from './chrome-context'
 import { NAV_ITEMS } from './nav'
 import { SyncIndicator } from './SyncIndicator'
 import { cn } from '@/core/ui/cn'
+import { applyPendingUpdate } from '@/core/appUpdate'
+import { UpdateBanner } from './UpdateBanner'
 
 function useSectionTitle(): string {
   const { pathname } = useLocation()
@@ -40,7 +42,7 @@ function SideNav() {
       <div className="flex items-center gap-3 px-2">
         <AppMark size={36} />
         <div className="min-w-0">
-          <p className="text-sm font-semibold leading-tight truncate">Lusito Gym</p>
+          <p className="font-display text-body font-bold leading-tight truncate">Lusito Gym</p>
           <p className="text-xs text-muted leading-tight">Tracker</p>
         </div>
       </div>
@@ -52,9 +54,9 @@ function SideNav() {
             to={to}
             className={({ isActive }) =>
               cn(
-                'flex items-center gap-3 h-12 px-3 rounded-control text-[15px] transition-colors duration-150',
+                'flex items-center gap-3 h-12 px-3 rounded-control text-body transition-colors duration-150',
                 isActive
-                  ? 'bg-accent-soft text-accent-hi font-semibold shadow-[inset_0_0_0_1px_rgb(76_141_255/0.25)]'
+                  ? 'bg-accent-soft text-accent-hi font-semibold shadow-[inset_0_0_0_1px_rgb(91_155_255/0.25)]'
                   : 'text-muted hover:text-text hover:bg-elevated',
               )
             }
@@ -84,7 +86,7 @@ function BottomNav() {
             className={({ isActive }) =>
               cn(
                 'flex-1 flex flex-col items-center justify-center gap-1 h-16 text-xs transition-colors duration-150',
-                isActive ? 'text-accent-hi font-semibold' : 'text-muted',
+                isActive ? 'text-text font-semibold' : 'text-muted',
               )
             }
           >
@@ -94,7 +96,7 @@ function BottomNav() {
                 <span
                   className={cn(
                     'grid place-items-center h-8 w-14 rounded-full transition-[background-color,box-shadow] duration-200',
-                    isActive && 'bg-accent-soft shadow-[0_0_18px_-4px_rgb(76_141_255/0.6)]',
+                    isActive && 'surface-glow',
                   )}
                 >
                   <Icon size={21} strokeWidth={isActive ? 2.1 : 1.75} />
@@ -112,6 +114,15 @@ function BottomNav() {
 export function AppShell() {
   const title = useSectionTitle()
   const motion = useScreenMotion()
+  // Cada pantalla empieza desde arriba, no a la altura en que quedo la anterior.
+  // Con llaves a proposito: scrollTo devuelve una promesa y un efecto no debe devolver nada.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0)
+  }, [motion.key])
+  // Cambiar de pantalla es buen momento para estrenar una version pendiente.
+  useEffect(() => {
+    applyPendingUpdate()
+  }, [motion.key])
   const [hideHeader, setHideHeader] = useState(false)
   const [hideNav, setHideNav] = useState(false)
   const chrome = useMemo(
@@ -127,12 +138,13 @@ export function AppShell() {
         <div className="flex-1 flex flex-col min-w-0">
           {!hideHeader && (
             <header className="md:hidden sticky top-0 z-10 flex items-center justify-between gap-3 h-14 px-4 border-b border-line/60 surface-glass pt-safe">
-              <h1 className="text-lg font-bold tracking-tight truncate">{title}</h1>
+              <h1 className="text-[22px] font-bold tracking-tight truncate">{title}</h1>
               <SyncIndicator />
             </header>
           )}
 
-          <main className={cn('flex-1 min-w-0 md:pb-0', hideNav ? 'pb-0' : 'pb-20')}>
+          <main className={cn('flex-1 min-w-0 overflow-x-clip md:pb-0', hideNav ? 'pb-0' : 'pb-20')}>
+            {!hideHeader && <UpdateBanner />}
             {/* Cada pantalla entra deslizandose un poco: se nota de donde vienes y a donde vas. */}
             <div key={motion.key} className="animate-screen-in" style={{ '--dir': motion.dir } as React.CSSProperties}>
               <Outlet />

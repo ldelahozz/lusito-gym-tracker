@@ -19,10 +19,14 @@ import { Button } from '@/core/ui/Button'
 import { Card } from '@/core/ui/Card'
 import { ConfirmDialog } from '@/core/ui/ConfirmDialog'
 import { EmptyState } from '@/core/ui/EmptyState'
+import { IconTile } from '@/core/ui/IconTile'
+import { RoutineBadge } from '@/core/ui/RoutineBadge'
 import { IconButton } from '@/core/ui/IconButton'
 import { Screen } from '@/core/ui/Screen'
 import { useToast } from '@/core/ui/toast-context'
 import { WEEKDAYS_SHORT, daysUsing, removeRoutineFromSplit } from '@/core/logic/weekPlan'
+import { nextTone, type RoutineTone } from '@/core/logic/tones'
+import { useRoutineTones } from '@/core/useRoutineTones'
 import { newId } from '@/core/model/ids'
 import type { Routine } from '@/core/model/types'
 import { useData } from '@/core/sync/data-context'
@@ -33,6 +37,7 @@ export function RoutinesScreen() {
   const { state, settings, save, saveMany, remove } = useData()
   const { showToast } = useToast()
   const navigate = useNavigate()
+  const toneOf = useRoutineTones()
   const [showArchived, setShowArchived] = useState(false)
   const [pendingDelete, setPendingDelete] = useState<Routine | null>(null)
   const [menuFor, setMenuFor] = useState<Routine | null>(null)
@@ -50,6 +55,7 @@ export function RoutinesScreen() {
       name: 'Rutina nueva',
       order: nextOrder(listRoutines(state, true)),
       archived: false,
+      tone: nextTone(Object.values(state.routines)),
     })
     navigate(`/rutinas/${id}`)
   }
@@ -90,18 +96,17 @@ export function RoutinesScreen() {
   const menuIndex = menuFor ? routines.findIndex((routine) => routine.id === menuFor.id) : -1
 
   /** Accesos a lo que se configura aparte de las rutinas. */
-  const shortcut = (to: string, Icon: typeof CalendarDays, title: string, hint: string) => (
+  const shortcut = (to: string, Icon: typeof CalendarDays, tone: RoutineTone, title: string, hint: string) => (
     <button
       type="button"
       onClick={() => navigate(to)}
-      className="surface-card flex items-center gap-3 p-3 rounded-card text-left transition-transform duration-150 active:scale-[0.98] hover:border-accent-dim"
+      data-tone={tone}
+      className="surface-tint flex flex-col items-start gap-3 p-4 rounded-card text-left sm:flex-row sm:items-center transition-transform duration-150 active:scale-[0.98] hover:border-accent-dim"
     >
-      <span className="grid place-items-center size-10 rounded-control bg-accent-soft text-accent-hi shrink-0">
-        <Icon size={19} />
-      </span>
+      <IconTile icon={Icon} tone={tone} />
       <span className="min-w-0">
-        <span className="block text-sm font-semibold truncate">{title}</span>
-        <span className="block text-xs text-muted truncate">{hint}</span>
+        <span className="block font-display text-body font-bold">{title}</span>
+        <span className="block text-sm text-muted">{hint}</span>
       </span>
     </button>
   )
@@ -109,8 +114,8 @@ export function RoutinesScreen() {
   return (
     <Screen title="Rutinas" description="Arma tus rutinas aquí. Se sincronizan solas con el celular.">
       <div className="grid grid-cols-2 gap-2.5 mb-6">
-        {shortcut('/rutinas/split', CalendarDays, 'Split semanal', 'Qué va cada día')}
-        {shortcut('/rutinas/ejercicios', Dumbbell, 'Ejercicios', 'Tu catálogo')}
+        {shortcut('/rutinas/split', CalendarDays, 'violeta', 'Split semanal', 'Qué va cada día')}
+        {shortcut('/rutinas/ejercicios', Dumbbell, 'cielo', 'Ejercicios', 'Tu catálogo')}
       </div>
 
       <div className="flex items-center justify-between gap-3 mb-3 px-1">
@@ -130,7 +135,7 @@ export function RoutinesScreen() {
           description="Crea una rutina, ponle nombre y agrégale los ejercicios que haces."
         />
       ) : (
-        <Card className="flex flex-col divide-y divide-white/[0.06] overflow-hidden animate-rise">
+        <Card className="flex flex-col divide-y divide-line/60 overflow-hidden">
           {routines.map((routine) => {
             const exerciseCount = listRoutineExercises(state, routine.id).length
             const days = daysUsing(settings.weeklySplit, routine.id).map((day) => WEEKDAYS_SHORT[day])
@@ -139,10 +144,11 @@ export function RoutinesScreen() {
                 <button
                   type="button"
                   onClick={() => navigate(`/rutinas/${routine.id}`)}
-                  className="flex-1 min-w-0 flex items-center gap-3 py-3 pl-4 pr-1 text-left transition-colors duration-150 active:bg-white/[0.03]"
+                  className="flex-1 min-w-0 flex items-center gap-3 py-3 pl-3 pr-1 text-left transition-colors duration-150 active:bg-accent/8"
                 >
+                  <RoutineBadge name={routine.name} tone={toneOf(routine.id)} className={routine.archived ? 'opacity-50' : undefined} />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[15px] font-semibold truncate">{routine.name}</span>
+                    <span className="block text-body font-semibold truncate">{routine.name}</span>
                     <span className="block text-sm text-muted truncate">
                       {exerciseCount === 0
                         ? 'Sin ejercicios'

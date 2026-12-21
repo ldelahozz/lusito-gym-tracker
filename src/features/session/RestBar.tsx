@@ -52,10 +52,10 @@ export function RestBar({ timer, now, nextUp, aboveNav, onAdjust, onSkip, onFloa
       >
         {/* Arriba: tiempo, que sigue y el boton flotante. Abajo: ajustar o saltar. */}
         <div className="flex items-center gap-3">
-          <ProgressRing value={1 - progress} size={60} stroke={5}>
+          <ProgressRing value={1 - progress} size={76} stroke={7}>
             <span
               className={cn(
-                'text-[17px] font-bold tracking-tight tabular-nums',
+                'font-display text-[21px] font-bold tracking-tight tabular-nums',
                 finished && 'text-accent-hi',
               )}
             >
@@ -64,9 +64,9 @@ export function RestBar({ timer, now, nextUp, aboveNav, onAdjust, onSkip, onFloa
           </ProgressRing>
 
           <div className="min-w-0 flex-1">
-            <p className="text-[15px] font-semibold">{finished ? '¡A la siguiente!' : 'Descansa'}</p>
-            <p className="text-sm text-muted truncate">
-              Sigue: <span className="text-text">{nextUp}</span>
+            <p className="font-display text-lg font-bold">{finished ? '¡A la siguiente!' : 'Descansa'}</p>
+            <p className="text-sm text-muted line-clamp-2">
+              Sigue: <span className="text-soft font-medium">{nextUp}</span>
             </p>
           </div>
           {onFloat && !finished && (

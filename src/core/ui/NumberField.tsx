@@ -17,6 +17,11 @@ type Props = {
   compact?: boolean
   /** Numeros grandes, para leerlos de un vistazo mientras entrenas. */
   large?: boolean
+  /**
+   * El valor cambia con cada tecla, sin esperar a salir del campo. Para numeros
+   * que se guardan con un boton: asi nunca se guarda el anterior.
+   */
+  live?: boolean
 }
 
 function round(value: number, decimals: number): number {
@@ -40,6 +45,7 @@ export function NumberField({
   ariaLabel,
   compact,
   large,
+  live,
 }: Props) {
   const [text, setText] = useState(() => value.toFixed(decimals))
   const [editing, setEditing] = useState(false)
@@ -51,6 +57,12 @@ export function NumberField({
   }, [value, decimals, editing])
 
   const commit = (raw: string) => {
+    // Campo vacio: se queda el numero que habia, no un cero.
+    if (raw.trim() === '') {
+      setText(String(round(value, decimals)))
+      setEditing(false)
+      return
+    }
     const parsed = Number(raw.replace(',', '.'))
     if (Number.isFinite(parsed)) {
       onChange(round(Math.min(max, Math.max(min, parsed)), decimals))
@@ -68,9 +80,9 @@ export function NumberField({
     'surface-key grid place-items-center shrink min-w-8 rounded-[10px] text-muted hover:text-text',
     'transition-transform duration-100 active:scale-90',
     'disabled:opacity-30 disabled:pointer-events-none',
-    compact ? 'h-10 w-10' : large ? 'h-12 w-12' : 'h-11 w-11',
+    compact ? 'h-10 w-10' : large ? 'h-14 w-16 text-accent-hi' : 'h-11 w-11',
   )
-  const iconSize = compact ? 15 : large ? 22 : 18
+  const iconSize = compact ? 15 : large ? 26 : 18
 
   return (
     <div
@@ -106,21 +118,28 @@ export function NumberField({
               setEditing(true)
               event.currentTarget.select()
             }}
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) => {
+              const raw = event.target.value
+              setText(raw)
+              const parsed = Number(raw.replace(',', '.'))
+              if (live && raw.trim() !== '' && Number.isFinite(parsed)) {
+                onChange(round(Math.min(max, Math.max(min, parsed)), decimals))
+              }
+            }}
             onBlur={(event) => commit(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'Enter') event.currentTarget.blur()
             }}
             className={cn(
               'min-w-0 bg-transparent text-center tabular-nums outline-none',
-              compact && 'text-[15px] font-medium',
-              !compact && !large && 'text-[17px] font-semibold',
-              large && 'text-[28px] leading-none font-bold tracking-tight',
+              compact && 'text-body font-medium',
+              !compact && !large && 'text-lg font-semibold',
+              large && 'font-display text-[36px] leading-none font-bold tracking-tight',
             )}
           />
         </span>
         {suffix && (
-          <span className={cn('shrink-0 pr-1 text-muted', large ? 'text-sm font-medium' : 'text-xs')}>
+          <span className={cn('shrink-0 pr-1 text-muted', large ? 'text-base' : 'text-xs')}>
             {suffix}
           </span>
         )}

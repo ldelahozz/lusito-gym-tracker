@@ -22,13 +22,13 @@ const WIDTH = 480
 const HEIGHT = 270
 
 const COLORS = {
-  canvas: '#0d0f12',
-  track: '#232a36',
-  text: '#e6e8eb',
-  muted: '#8a919c',
-  accentFrom: '#6aa2ff',
-  accentTo: '#8a74ff',
-  done: '#7aabff',
+  canvas: '#0b0f1e',
+  track: '#26305a',
+  text: '#e4e9f8',
+  muted: '#96a3c6',
+  accentFrom: '#62cdff',
+  accentTo: '#a48fff',
+  done: '#94beff',
 }
 
 let canvas: HTMLCanvasElement | null = null

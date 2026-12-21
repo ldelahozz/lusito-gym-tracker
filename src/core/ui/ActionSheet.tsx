@@ -34,9 +34,9 @@ export function ActionSheet({ open, title, description, actions, onClose }: Prop
               onSelect()
             }}
             className={cn(
-              'flex items-center gap-3 h-13 px-3 rounded-control text-left text-[15px]',
+              'flex items-center gap-3 h-13 px-3 rounded-control text-left text-body',
               'transition-[background-color,transform] duration-150 active:scale-[0.98]',
-              'hover:bg-white/[0.04] disabled:opacity-35 disabled:pointer-events-none',
+              'hover:bg-accent/8 disabled:opacity-35 disabled:pointer-events-none',
               subtle && 'text-muted',
             )}
           >

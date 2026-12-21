@@ -12,7 +12,7 @@ el entrenamiento y se sincroniza sola entre celular y PC. Tema oscuro, en españ
 | Sección | Para qué sirve |
 |---|---|
 | **Entrenar** | Te dice qué rutina toca hoy según tu split semanal. Durante la sesión ves un ejercicio a la vez, con peso, reps y RIR de la vez pasada ya escritos: registrar una serie es un toque (y se puede deshacer). Sugiere cuándo subir de peso con doble progresión. Descanso con cuenta regresiva que dice qué sigue, vibración y sonido, y un temporizador flotante que se ve encima de otras apps (Chrome en Android 105+). Avisa récords al momento. Puedes saltarte un ejercicio o cambiarlo solo por hoy. |
-| **Rutinas** | Rutinas con sus ejercicios en orden. Cada serie con su rango de reps (6-8) y RIR objetivo, descanso con ruedita de minutos y segundos. Split semanal (qué rutina va cada día). Catálogo de ejercicios: renombrar, fusionar, archivar. |
+| **Rutinas** | Rutinas con sus ejercicios en orden, cada una con su color. Cada serie con su rango de reps (6-8) y RIR objetivo, descanso con ruedita de minutos y segundos. Split semanal (qué rutina va cada día). Catálogo de ejercicios: renombrar, fusionar, archivar. |
 | **Progreso** | Por rutina, sesión contra sesión: qué ejercicios subieron, se quedaron igual o bajaron, con la diferencia de peso, reps y RIR serie por serie. Detalle por ejercicio con gráfica, historial y fuerza relativa. Tu cuerpo: peso, proteína de referencia y calorías de mantenimiento estimadas. |
 | **Ajustes** | Tus datos (sexo, año de nacimiento, altura), paso del peso, calentamientos, sugerencias, sonido, vibración, tamaño del texto y guía rápida. Respaldo en archivo, borrado definitivo y, para el dueño, la lista de invitados. |
 
@@ -60,6 +60,13 @@ El repositorio no contiene claves ni datos de entrenamiento.
 Queda como una app normal, con su ícono y sin barra de navegador.
 La vibración al terminar el descanso solo existe en Android; en iPhone quedan el sonido
 y el aviso visual.
+
+## Cómo se actualiza
+
+Sola. Cada versión publicada se baja al abrir la app con internet (o al volver a ella después de
+media hora) y la página se recarga. No hay que reinstalar nada ni se pierden datos. Si estás
+entrenando, espera a que termines o cambies de pantalla. Para revisar a mano:
+Ajustes → Aplicación → *Buscar actualización*.
 
 ## Cómo funciona la sincronización
 

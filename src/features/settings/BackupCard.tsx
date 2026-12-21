@@ -99,8 +99,8 @@ export function BackupCard() {
   return (
     <Card className="p-4 flex flex-col gap-4">
       <div>
-        <p className="text-[15px] font-medium">Respaldo en archivo</p>
-        <p className="text-sm text-muted mt-1 leading-relaxed">
+        <p className="text-body font-medium">Respaldo en archivo</p>
+        <p className="note-text mt-1">
           Guarda en un archivo tus rutinas, ejercicios, entrenamientos, notas, récords, tu peso y tus ajustes. Tus
           datos ya viven en la nube; esto es una copia extra que queda en tus manos.
         </p>
@@ -133,7 +133,7 @@ export function BackupCard() {
         </div>
       )}
 
-      <p className="text-xs text-muted leading-relaxed">
+      <p className="note-text">
         Los videos de los ejercicios no van en el respaldo: se quedan solo en el teléfono donde los
         guardaste.
       </p>
@@ -205,7 +205,7 @@ export function BackupCard() {
               </ul>
             )}
 
-            <p className="text-xs text-muted leading-relaxed">
+            <p className="note-text">
               Restaurar nunca borra ni cambia lo que ya tienes: solo agrega lo que falta.
             </p>
           </div>

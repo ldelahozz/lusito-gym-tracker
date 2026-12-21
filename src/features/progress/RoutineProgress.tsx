@@ -21,6 +21,7 @@ import {
   type Trend,
 } from '@/core/logic/progress'
 import type { SetLog } from '@/core/model/types'
+import { useRoutineTones } from '@/core/useRoutineTones'
 import { useData } from '@/core/sync/data-context'
 import { exerciseName, listRoutineExercises } from '@/core/sync/selectors'
 import { effectiveLinks } from '@/core/logic/swaps'
@@ -43,6 +44,7 @@ export function RoutineProgress() {
   const navigate = useNavigate()
   const { state, remove } = useData()
   const { showToast } = useToast()
+  const toneOf = useRoutineTones()
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -149,7 +151,7 @@ export function RoutineProgress() {
   return (
     <Screen title={routineName} description="Cada ejercicio frente a la vez anterior." actions={back}>
       <div className="mx-auto w-full max-w-2xl flex flex-col gap-4">
-        <h1 className="md:hidden text-[26px] leading-tight font-bold tracking-tight text-shine truncate">{routineName}</h1>
+        <h1 className="md:hidden text-title font-bold tracking-tight text-shine break-words">{routineName}</h1>
 
         {/* Que sesion se mira */}
         <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 md:mx-0 md:px-0">
@@ -161,7 +163,7 @@ export function RoutineProgress() {
               className={cn(
                 'shrink-0 h-11 px-3.5 rounded-control text-sm whitespace-nowrap transition-colors duration-150',
                 session.id === selected.id
-                  ? 'bg-accent text-canvas font-medium'
+                  ? 'surface-glow font-semibold'
                   : 'surface-well text-muted hover:text-text',
               )}
             >
@@ -170,21 +172,21 @@ export function RoutineProgress() {
           ))}
         </div>
 
-        <Card className="p-4 flex flex-col gap-1">
+        <Card variant="hero" data-tone={toneOf(routineId)} className="p-4 flex flex-col gap-1">
           <p className="section-label">
             Sesión del {formatDateTime(selected.startedAt)}
           </p>
           {items.length === 0 ? (
             <p className="text-sm text-muted">Esta sesión no tiene series registradas.</p>
           ) : (
-            <p className="text-sm">
+            <p className="text-body">
               {counts.up > 0 && (
-                <span className="text-accent">
+                <span className="font-semibold text-tone-hi">
                   {counts.up} {counts.up === 1 ? 'subió' : 'subieron'}
                 </span>
               )}
               {counts.up > 0 && rest.length > 0 && <span className="text-muted"> &middot; </span>}
-              <span className="text-muted">{rest.join(' · ')}</span>
+              <span className="text-soft">{rest.join(' · ')}</span>
             </p>
           )}
         </Card>
@@ -193,7 +195,7 @@ export function RoutineProgress() {
           item.kind === 'skipped' ? (
             <Card key={item.exerciseId} className="p-4 flex items-center gap-3">
               <div className="min-w-0 flex-1">
-                <h2 className="text-[15px] font-medium truncate text-muted">
+                <h2 className="text-body font-semibold truncate text-muted">
                   {exerciseName(state, item.exerciseId)}
                 </h2>
                 <button
@@ -212,12 +214,12 @@ export function RoutineProgress() {
             </Card>
           ) : (
             <Card key={item.exerciseId} className="p-4 flex flex-col gap-2">
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-col items-start gap-2">
                 <div className="min-w-0">
-                  <h2 className="text-[15px] font-medium truncate">
+                  <h2 className="text-lg font-bold">
                     {exerciseName(state, item.exerciseId)}
                   </h2>
-                  <p className="text-xs text-muted">
+                  <p className="text-sm text-muted">
                     {item.previous
                       ? `Frente al ${formatDate(item.previous.startedAt)}`
                       : 'Primera vez en esta rutina'}
