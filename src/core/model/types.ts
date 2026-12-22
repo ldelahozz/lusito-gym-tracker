@@ -149,6 +149,8 @@ export type Settings = SyncFields & {
   vibration: boolean
   /** Que rutina toca cada dia, de lunes a domingo. null es descanso. */
   weeklySplit: (string | null)[]
+  /** Dias que quieres entrenar por semana. null: los mismos que tienen rutina. */
+  weeklyGoal: number | null
   /** Cuando se exporto el ultimo respaldo, o null si nunca. */
   lastExportAt: number | null
   /** Si se sugiere cuando subir de peso (doble progresion). */
@@ -165,6 +167,7 @@ export const DEFAULT_SETTINGS = {
   sound: true,
   vibration: true,
   weeklySplit: [null, null, null, null, null, null, null] as (string | null)[],
+  weeklyGoal: null as number | null,
   lastExportAt: null as number | null,
   progressionHints: true,
   profile: { sex: null, birthYear: null, heightCm: null } as BodyProfile,

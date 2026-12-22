@@ -4,6 +4,7 @@ import { ArrowLeft, Check, ChevronRight, Dumbbell, Moon } from 'lucide-react'
 import { Button } from '@/core/ui/Button'
 import { EmptyState } from '@/core/ui/EmptyState'
 import { RoutineBadge } from '@/core/ui/RoutineBadge'
+import { NumberField } from '@/core/ui/NumberField'
 import { Modal } from '@/core/ui/Modal'
 import { Screen } from '@/core/ui/Screen'
 import { cn } from '@/core/ui/cn'
@@ -14,6 +15,7 @@ import {
   setDayRoutine,
   weekdayIndex,
 } from '@/core/logic/weekPlan'
+import { effectiveGoal } from '@/core/logic/weekGoal'
 import { useRoutineTones } from '@/core/useRoutineTones'
 import { useData } from '@/core/sync/data-context'
 import { listRoutines } from '@/core/sync/selectors'
@@ -32,6 +34,10 @@ export function WeekSplitScreen() {
     save('settings', { ...settings, weeklySplit: setDayRoutine(split, dayIndex, routineId) })
     setEditingDay(null)
   }
+
+  const planned = split.filter((id) => id !== null).length
+  /** Si coincide con los dias planeados no se guarda: asi sigue los cambios de tu semana. */
+  const setGoal = (goal: number) => save('settings', { ...settings, weeklyGoal: goal === planned ? null : goal })
 
   const nameOf = (routineId: string | null) =>
     routines.find((routine) => routine.id === routineId)?.name ?? null
@@ -113,6 +119,26 @@ export function WeekSplitScreen() {
               Una misma rutina puede ir en varios días. Esto no te obliga a nada: siempre puedes
               entrenar otra rutina cualquier día.
             </p>
+
+            {!isSplitEmpty(split) && (
+              <section className="surface-card flex flex-col gap-3 rounded-card p-4">
+                <div className="flex flex-wrap items-center gap-3">
+                  <h2 className="min-w-40 flex-1 text-body font-semibold">¿Cuántos días quieres entrenar por semana?</h2>
+                  <NumberField
+                    value={effectiveGoal(settings.weeklyGoal, planned)}
+                    onChange={setGoal}
+                    min={1}
+                    max={7}
+                    ariaLabel="Días de entreno por semana"
+                    className="w-40"
+                  />
+                </div>
+                <p className="note-text">
+                  Cuenta cualquier día que entrenes. Puede ser menos de lo que planeaste, para tener margen si un día no
+                  puedes.
+                </p>
+              </section>
+            )}
 
             {!isSplitEmpty(split) && (
               <Button variant="primary" size="lg" onClick={() => navigate('/entrenar')}>

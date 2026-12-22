@@ -12,7 +12,8 @@ import { Sparkline } from '@/core/ui/Sparkline'
 import { cn } from '@/core/ui/cn'
 import { formatDate, formatWeight } from '@/core/logic/format'
 import { finishedSessions, routineSummary, routineVolumes, sessionsWithSets } from '@/core/logic/progress'
-import { weekActivity } from '@/core/logic/weekPlan'
+import { effectiveGoal, weekMessage } from '@/core/logic/weekGoal'
+import { weekActivity, weekdayIndex } from '@/core/logic/weekPlan'
 import { PR_LABELS } from '@/core/logic/prs'
 import { useRoutineTones } from '@/core/useRoutineTones'
 import { useData } from '@/core/sync/data-context'
@@ -65,6 +66,9 @@ export function ProgressHome() {
 
   const now = Date.now()
   const week = weekActivity({ sessions, split: settings.weeklySplit, now })
+  const goal = effectiveGoal(settings.weeklyGoal, week.planned)
+  const todayIndex = weekdayIndex(new Date(now))
+  const weekText = weekMessage({ done: week.done, goal, todayIndex, trainedToday: week.trained[todayIndex] })
   const monthRecords = records30(state.personalRecords, sets, now)
 
   const chip = 'inline-flex items-center gap-1 h-7 px-2.5 rounded-full text-xs font-medium whitespace-nowrap'
@@ -74,28 +78,29 @@ export function ProgressHome() {
       <div className="mx-auto w-full max-w-2xl flex flex-col gap-6">
         <Card variant="hero" className="p-5 flex items-center gap-5">
           <ProgressRing
-            value={week.planned > 0 ? week.done / week.planned : 0}
+            value={goal > 0 ? Math.min(1, week.done / goal) : 0}
             size={92}
             stroke={10}
-            label={`${week.done} de ${week.planned} entrenos esta semana`}
+            label={`${week.done} de ${goal} días esta semana`}
           >
             <span className="font-display text-title font-bold tabular-nums">
               {week.done}
-              <span className="text-sm text-soft font-semibold">/{week.planned}</span>
+              <span className="text-sm text-soft font-semibold">/{goal}</span>
             </span>
           </ProgressRing>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-accent-hi">Esta semana</p>
             <p className="font-display text-[22px] font-bold leading-snug">
-              {week.planned > 0
-                ? `${week.done} de ${week.planned} entrenos`
-                : `${week.done} ${week.done === 1 ? 'entreno' : 'entrenos'}`}
+              {goal > 0
+                ? `${week.done} de ${goal} días`
+                : `${week.done} ${week.done === 1 ? 'día' : 'días'}`}
             </p>
-            <p className="note-text mt-1">
-              {monthRecords === 0
-                ? 'Sin récords en los últimos 30 días'
-                : `${monthRecords} ${monthRecords === 1 ? 'récord' : 'récords'} en los últimos 30 días`}
-            </p>
+            {weekText && <p className="note-text mt-1">{weekText}</p>}
+            {monthRecords > 0 && (
+              <p className="note-text mt-1">
+                {monthRecords} {monthRecords === 1 ? 'récord' : 'récords'} en los últimos 30 días
+              </p>
+            )}
           </div>
         </Card>
 

@@ -17,6 +17,7 @@ import {
   trendBetween,
   type ExerciseSession,
 } from '@/core/logic/progress'
+import { chartSentence } from '@/core/logic/plainProgress'
 import type { SetLog } from '@/core/model/types'
 import { useData } from '@/core/sync/data-context'
 import { exerciseName } from '@/core/sync/selectors'
@@ -143,6 +144,11 @@ export function ExerciseProgress() {
     value: item[metric],
   }))
 
+  const sentence = chartSentence(
+    points.map((point) => point.value),
+    ({ topWeight: 'kg', bestE1rm: 'e1rm', totalReps: 'reps', volume: 'volume' } as const)[metric],
+  )
+
   const back = (
     <Button
       variant="ghost"
@@ -222,6 +228,7 @@ export function ExerciseProgress() {
                   </Chip>
                 ))}
               </div>
+              {sentence && <p className="text-body font-semibold">{sentence}</p>}
               <ProgressChart title={current.label} points={points} format={current.format} />
             </Card>
 

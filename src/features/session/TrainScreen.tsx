@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CalendarDays, Check, ChevronRight, Dumbbell, HardDriveDownload, Moon, Play, SkipForward, Trophy } from 'lucide-react'
+import { CalendarDays, Check, ChevronRight, Dumbbell, HardDriveDownload, Moon, Play, SkipForward, TrendingUp, Trophy } from 'lucide-react'
 import { Button } from '@/core/ui/Button'
 import { Modal } from '@/core/ui/Modal'
 import { Card } from '@/core/ui/Card'
@@ -24,6 +24,7 @@ import {
   type WeekActivity,
   type WeekSplit,
 } from '@/core/logic/weekPlan'
+import { effectiveGoal, isComeback, weekMessage } from '@/core/logic/weekGoal'
 import type { RoutineTone } from '@/core/logic/tones'
 import { newId } from '@/core/model/ids'
 import type { Routine, Session } from '@/core/model/types'
@@ -120,6 +121,13 @@ export function TrainScreen() {
   /** Sin contar las que se abrieron y cerraron sin anotar nada. */
   const realSessions = useMemo(() => sessionsWithSets(sessions, sets), [sessions, sets])
   const week = useMemo(() => weekActivity({ sessions: realSessions, split, now }), [realSessions, split, now])
+  const goal = effectiveGoal(settings.weeklyGoal, week.planned)
+  const weekText = weekMessage({ done: week.done, goal, todayIndex, trainedToday: week.trained[todayIndex] })
+  const lastTrainedAt = useMemo(
+    () => realSessions.reduce<number | null>((last, item) => (item.deleted ? last : Math.max(last ?? 0, item.startedAt)), null),
+    [realSessions],
+  )
+  const comeback = isComeback(lastTrainedAt, now)
   /** Como te fue la ultima vez con cada rutina, para decirlo sin tener que ir a Progreso. */
   const lastTime = (routineId: string) => routineSummary({ sets, sessions: realSessions, routineId })
 
@@ -172,6 +180,15 @@ export function TrainScreen() {
   const todayExercises = todayRoutine ? listRoutineExercises(state, todayRoutine.id) : []
   const todaySummary = todayRoutine ? lastTime(todayRoutine.id) : null
   const todaySummaryText = todaySummary ? summaryText(todaySummary) : ''
+  /** Al volver sin rutina para hoy: la que llevas mas tiempo sin hacer. */
+  const resumeRoutine = todayRoutine
+    ? null
+    : (routines
+        .filter((routine) => listRoutineExercises(state, routine.id).length > 0)
+        .sort((a, b) => (lastTime(a.id).lastAt ?? 0) - (lastTime(b.id).lastAt ?? 0))[0] ?? null)
+  const workouts = realSessions.filter((item) => !item.deleted && item.endedAt !== null).length
+  const recordCount = Object.values(state.personalRecords).filter((record) => !record.deleted).length
+
   /** Tu mejor serie de la vez pasada en cada ejercicio de hoy. */
   const lastBest = (exerciseId: string) => {
     const last = previousSessionSets(sets, sessions, exerciseId, '').filter((set) => set.type === 'work')
@@ -197,6 +214,26 @@ export function TrainScreen() {
         />
       ) : (
         <div className="flex flex-col gap-7">
+          {/* Lo que ya lograste, nunca cuanto faltaste. */}
+          {comeback && (
+            <section data-tone="azul" className="surface-tint flex flex-col gap-3 rounded-card p-4">
+              <div>
+                <h2 className="font-display text-lg font-bold">Qué gusto verte de nuevo</h2>
+                <p className="note-text mt-1">
+                  Todo sigue aquí: {workouts} {workouts === 1 ? 'entrenamiento' : 'entrenamientos'}
+                  {recordCount > 0 && ` y ${recordCount} ${recordCount === 1 ? 'récord' : 'récords'}`}. Retoma a tu
+                  ritmo.
+                </p>
+              </div>
+              {resumeRoutine && (
+                <Button variant="primary" size="lg" onClick={() => startSession(resumeRoutine)}>
+                  <Play size={18} fill="currentColor" />
+                  <span className="truncate">Empezar {resumeRoutine.name}</span>
+                </Button>
+              )}
+            </section>
+          )}
+
           {hasSplit ? (
             <div className="flex flex-col gap-7 lg:grid lg:grid-cols-2 lg:items-start">
               <div className="flex flex-col gap-7">
@@ -218,7 +255,7 @@ export function TrainScreen() {
                     {todayRoutine
                       ? exerciseCountText(todayRoutine.id)
                       : 'Hoy no te toca. Si quieres, entrena cualquier rutina de abajo.'}
-                    {todaySummary?.lastAt != null && `, última vez ${formatDaysAgo(todaySummary.lastAt, now)}`}
+                    {todaySummary?.lastAt != null && !comeback && `, última vez ${formatDaysAgo(todaySummary.lastAt, now)}`}
                   </p>
                   {todaySummaryText && (
                     <p className="text-body font-bold">{todaySummaryText}</p>
@@ -249,7 +286,7 @@ export function TrainScreen() {
                   <span className="section-label">
                     Tu semana:{' '}
                     <span className="text-text tabular-nums">
-                      {week.planned > 0 ? `${week.done} de ${week.planned}` : week.done}
+                      {goal > 0 ? `${week.done} de ${goal}` : week.done}
                     </span>
                   </span>
                   <span className="flex items-center gap-1 text-sm text-muted">
@@ -258,6 +295,7 @@ export function TrainScreen() {
                   </span>
                 </span>
                 <WeekStrip week={week} split={split} todayIndex={todayIndex} toneOf={toneOf} />
+                {weekText && !comeback && <span className="note-text px-1">{weekText}</span>}
               </button>
 
               </div>
@@ -311,7 +349,7 @@ export function TrainScreen() {
                         <p className="text-body font-semibold truncate">{routine.name}</p>
                         <p className="text-sm text-muted truncate">
                           {exerciseCountText(routine.id)}
-                          {last !== null && ` · ${formatDaysAgo(last, now)}`}
+                          {last !== null && !comeback && ` · ${formatDaysAgo(last, now)}`}
                         </p>
                       </div>
                       <button
@@ -370,11 +408,27 @@ export function TrainScreen() {
             </span>
           </div>
 
+          <p className="text-center font-display text-[22px] font-bold leading-snug text-balance">
+            {summary?.outcome.headline}
+          </p>
+
+          {(summary?.outcome.improved.length ?? 0) > 0 && (
+            <ul className="surface-card flex flex-col divide-y divide-line/60 rounded-control px-3.5">
+              {summary?.outcome.improved.map((item) => (
+                <li key={item.exerciseId} className="flex items-center gap-3 py-2.5">
+                  <TrendingUp size={18} aria-hidden="true" className="shrink-0 text-accent-hi" />
+                  <span className="min-w-0 flex-1 text-body">{exerciseName(state, item.exerciseId)}</span>
+                  <span className="shrink-0 text-sm font-semibold tabular-nums text-accent-hi">{item.text}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+
           <div className="grid grid-cols-3 gap-2 text-center">
             {[
               ['Duración', formatDuration(summary?.durationMs ?? 0)],
               ['Series', String(summary?.sets ?? 0)],
-              ['Volumen', `${formatWeight(Math.round(summary?.volume ?? 0))} kg`],
+              ['Esta semana', goal > 0 ? `${week.done} de ${goal}` : `${week.done} ${week.done === 1 ? 'día' : 'días'}`],
             ].map(([label, value], index) => (
               <div
                 key={label}

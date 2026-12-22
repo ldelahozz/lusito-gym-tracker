@@ -40,6 +40,8 @@ PC para armar rutinas y ver progreso. Funciona sin internet y se sincroniza sola
   palabras simples, el botón dice lo que va a guardar, un doble toque no guarda dos veces, los
   números raros se preguntan (`src/core/logic/setCheck.ts`) y guardar o borrar se deshace. Lo que
   se usa poco va en el menú de tres puntos, nunca junto al botón de guardar.
+- La meta semanal (`weekGoal.ts`) cuenta cualquier día y nunca regaña: sin rachas, sin medallas y sin
+  decir cuántos días faltó. El resumen final dice en qué mejoró, no en qué bajó (`plainProgress.ts`).
 - Las pautas que se muestran (descansos, RIR, subir de peso, proteína, calorías) llevan fuente
   en `src/core/help.ts`. No agregar consejos sin fuente.
 

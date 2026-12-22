@@ -43,6 +43,7 @@ import { canFloat, closeFloating, isFloating, openFloating } from '@/core/floati
 import { detectRecords, recordMessage, topRecord, type PrSet } from '@/core/logic/prs'
 import { setDoubt } from '@/core/logic/setCheck'
 import { renumberSets, rowCount, switchSetType, visibleRowKey } from '@/core/logic/setRows'
+import { sessionOutcome, type SessionOutcome } from '@/core/logic/plainProgress'
 import { sessionsWithSets } from '@/core/logic/progress'
 import { finalSkipped, setSkipped, skippedLastTime, skippedOf } from '@/core/logic/skips'
 import { canSwap, effectiveLinks, setSwap, swapsOf } from '@/core/logic/swaps'
@@ -89,7 +90,7 @@ export type SessionSummary = {
   routineName: string
   durationMs: number
   sets: number
-  volume: number
+  outcome: SessionOutcome
   records: number
   skipped: number
 }
@@ -681,7 +682,12 @@ export function ActiveSession({
       routineName: routine?.name ?? 'Entrenamiento',
       durationMs: sessionElapsedMs(ended, Date.now()),
       sets: workSets.length,
-      volume: workSets.reduce((total, log) => total + log.weightKg * log.reps, 0),
+      outcome: sessionOutcome({
+        sets: allSets,
+        sessions: Object.values({ ...state.sessions, [ended.id]: ended }),
+        exerciseIds: links.map((item) => item.exerciseId),
+        sessionId: session.id,
+      }),
       records: sessionRecords,
       skipped: skippedFinal.length,
     })
