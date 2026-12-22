@@ -57,7 +57,7 @@ import { ExercisePicker } from '@/features/routines/ExercisePicker'
 import { ExerciseListSheet, type ExerciseStatus } from './ExerciseListSheet'
 import { NotesPanel, PreviousNote } from './NotesPanel'
 import { RestBar } from './RestBar'
-import { SessionVideoButton } from './SessionVideoButton'
+import { ExerciseGuideButton } from './ExerciseGuideButton'
 import { SetRow, type SetDraft } from './SetRow'
 import { clearSessionState, loadRestTimer, loadSessionPlan, saveRestTimer, saveSessionPlan } from './session-storage'
 
@@ -247,8 +247,12 @@ export function ActiveSession({
       return
     }
     if (!activeKey || previous?.key === activeKey) return
-    // Recien abierto y sin series hechas: que se vean el nombre, la meta y tu nota.
-    if (!previous && !hasLogged) return
+    // Recien abierto y sin series hechas: desde arriba, que se vean el nombre, el dibujo
+    // y tu nota (si no, se queda a la altura en que estaba la lista de rutinas).
+    if (!previous && !hasLogged) {
+      window.scrollTo(0, 0)
+      return
+    }
     // Un instante despues: la serie recien abierta todavia se esta acomodando.
     const timer = window.setTimeout(() => {
       document.querySelector(`[data-set-key="${activeKey}"]`)?.scrollIntoView({ behavior, block: 'nearest' })
@@ -935,7 +939,8 @@ export function ActiveSession({
             className="flex flex-col gap-5 animate-slide-in"
             style={{ '--dir': slideDir } as React.CSSProperties}
           >
-            <div className="flex items-start gap-2 pl-1">
+            <div className="flex items-start gap-3 pl-1">
+              <ExerciseGuideButton exerciseId={currentExerciseId} exerciseName={currentName} />
               <div className="flex-1 min-w-0">
                 <h1 className="text-title font-bold tracking-tight text-shine text-balance break-words line-clamp-3">
                   {currentName}
@@ -950,7 +955,6 @@ export function ActiveSession({
                   </span>
                 </p>
               </div>
-              <SessionVideoButton exerciseId={currentExerciseId} exerciseName={currentName} />
               <IconButton
                 icon={MoreHorizontal}
                 label="Opciones del ejercicio"

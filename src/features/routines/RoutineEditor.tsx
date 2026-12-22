@@ -5,6 +5,7 @@ import { Button } from '@/core/ui/Button'
 import { Card } from '@/core/ui/Card'
 import { DurationWheel } from '@/core/ui/DurationWheel'
 import { EmptyState } from '@/core/ui/EmptyState'
+import { ExerciseArtLarge } from '@/core/ui/ExerciseArt'
 import { Field } from '@/core/ui/Field'
 import { IconButton } from '@/core/ui/IconButton'
 import { InfoTip } from '@/core/ui/InfoTip'
@@ -14,6 +15,7 @@ import { NumberField } from '@/core/ui/NumberField'
 import { Screen } from '@/core/ui/Screen'
 import { cn } from '@/core/ui/cn'
 import { useToast } from '@/core/ui/toast-context'
+import { exerciseArt } from '@/core/logic/exerciseArt'
 import { formatMinutesSeconds, formatRepRange } from '@/core/logic/format'
 import { ROUTINE_TONES, TONE_LABELS } from '@/core/logic/tones'
 import { useRoutineTones } from '@/core/useRoutineTones'
@@ -143,6 +145,8 @@ function ExerciseCard({
   onMove: (direction: -1 | 1) => void
   onRemove: () => void
 }) {
+  const art = exerciseArt(name)
+
   const updateSet = (position: number, next: PlannedSet) => {
     onChange({
       ...link,
@@ -221,6 +225,13 @@ function ExerciseCard({
                 ariaLabel="Descanso entre calentamientos"
               />
             </Field>
+          )}
+
+          {art && (
+            <div className="flex flex-col gap-2">
+              <span className="section-label">Cómo se hace</span>
+              <ExerciseArtLarge art={art} name={name} />
+            </div>
           )}
 
           <ExerciseVideoCard exerciseId={link.exerciseId} exerciseName={name} />

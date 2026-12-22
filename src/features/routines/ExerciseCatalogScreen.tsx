@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Archive, ArchiveRestore, ArrowLeft, Dumbbell, Merge, Pencil, Trash } from 'lucide-react'
+import { exerciseArt } from '@/core/logic/exerciseArt'
 import { Button } from '@/core/ui/Button'
 import { Card } from '@/core/ui/Card'
 import { ConfirmDialog } from '@/core/ui/ConfirmDialog'
 import { EmptyState } from '@/core/ui/EmptyState'
+import { ExerciseArt } from '@/core/ui/ExerciseArt'
 import { Field } from '@/core/ui/Field'
 import { IconButton } from '@/core/ui/IconButton'
 import { Input } from '@/core/ui/Input'
@@ -135,41 +137,45 @@ export function ExerciseCatalogScreen() {
             const routines = countRoutinesUsing(state, exercise.id)
             const sets = countSetsOf(state, exercise.id)
             const hasHistory = exerciseHasHistory(state, exercise.id)
+            const art = exerciseArt(exercise.name)
             return (
-              <Card key={exercise.id} className="p-3 pl-4 flex flex-col gap-2">
-                <div className="min-w-0">
-                  <p className="text-body font-medium truncate">{exercise.name}</p>
-                  <p className="text-sm text-muted">
-                    {routines === 0 ? 'En ninguna rutina' : `En ${routines} ${routines === 1 ? 'rutina' : 'rutinas'}`}
-                    {sets > 0 ? ` · ${sets} series registradas` : ''}
-                    {exercise.archived ? ' · Archivado' : ''}
-                  </p>
-                </div>
-                <div className="flex items-center gap-1 -ml-2">
-                  <IconButton
-                    icon={Pencil}
-                    label="Renombrar"
-                    onClick={() => {
-                      setRenaming(exercise)
-                      setRenameText(exercise.name)
-                    }}
-                  />
-                  <IconButton
-                    icon={Merge}
-                    label="Fusionar con otro"
-                    onClick={() => {
-                      setMerging(exercise)
-                      setMergeTargetId(null)
-                    }}
-                  />
-                  <IconButton
-                    icon={exercise.archived ? ArchiveRestore : Archive}
-                    label={exercise.archived ? 'Restaurar' : 'Archivar'}
-                    onClick={() => save('exercises', { ...exercise, archived: !exercise.archived })}
-                  />
-                  {!hasHistory && (
-                    <IconButton icon={Trash} label="Eliminar" onClick={() => setPendingDelete(exercise)} />
-                  )}
+              <Card key={exercise.id} className="p-3 flex items-center gap-3">
+                {art && <ExerciseArt art={art} pose={0} className="w-20 shrink-0 border border-line" />}
+                <div className="flex-1 min-w-0 flex flex-col gap-2">
+                  <div className="min-w-0">
+                    <p className="text-body font-medium truncate">{exercise.name}</p>
+                    <p className="text-sm text-muted">
+                      {routines === 0 ? 'En ninguna rutina' : `En ${routines} ${routines === 1 ? 'rutina' : 'rutinas'}`}
+                      {sets > 0 ? ` · ${sets} series registradas` : ''}
+                      {exercise.archived ? ' · Archivado' : ''}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1 -ml-2">
+                    <IconButton
+                      icon={Pencil}
+                      label="Renombrar"
+                      onClick={() => {
+                        setRenaming(exercise)
+                        setRenameText(exercise.name)
+                      }}
+                    />
+                    <IconButton
+                      icon={Merge}
+                      label="Fusionar con otro"
+                      onClick={() => {
+                        setMerging(exercise)
+                        setMergeTargetId(null)
+                      }}
+                    />
+                    <IconButton
+                      icon={exercise.archived ? ArchiveRestore : Archive}
+                      label={exercise.archived ? 'Restaurar' : 'Archivar'}
+                      onClick={() => save('exercises', { ...exercise, archived: !exercise.archived })}
+                    />
+                    {!hasHistory && (
+                      <IconButton icon={Trash} label="Eliminar" onClick={() => setPendingDelete(exercise)} />
+                    )}
+                  </div>
                 </div>
               </Card>
             )

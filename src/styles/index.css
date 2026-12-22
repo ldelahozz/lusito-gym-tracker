@@ -64,6 +64,7 @@
   /* "backwards": al terminar no queda nada aplicado, asi no se mueven las barras fijas. */
   --animate-screen-in: screen-in 280ms var(--ease-out-soft) backwards;
   --animate-slide-in: slide-in 260ms var(--ease-out-soft) backwards;
+  --animate-pose: pose 3.4s linear infinite;
   --animate-num-tick: num-tick 200ms var(--ease-out-soft);
 }
 
@@ -369,6 +370,22 @@
 }
 
 /* Numero que cambia con + o -: entra desde abajo al subir, desde arriba al bajar. */
+/* Dibujos de ejercicios: la postura final aparece y se va, con pausa en cada una. */
+@keyframes pose {
+  0%,
+  30% {
+    opacity: 0;
+  }
+  38%,
+  68% {
+    opacity: 1;
+  }
+  76%,
+  100% {
+    opacity: 0;
+  }
+}
+
 @keyframes num-tick {
   from {
     opacity: 0.35;
