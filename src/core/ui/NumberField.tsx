@@ -80,9 +80,9 @@ export function NumberField({
     'surface-key grid place-items-center shrink min-w-8 rounded-[10px] text-muted hover:text-text',
     'transition-transform duration-100 active:scale-90',
     'disabled:opacity-30 disabled:pointer-events-none',
-    compact ? 'h-10 w-10' : large ? 'h-14 w-16 text-accent-hi' : 'h-11 w-11',
+    compact ? 'h-10 w-10' : large ? 'h-[66px] w-[70px] text-accent-hi' : 'h-11 w-11',
   )
-  const iconSize = compact ? 15 : large ? 26 : 18
+  const iconSize = compact ? 15 : large ? 30 : 18
 
   return (
     <div
@@ -134,7 +134,9 @@ export function NumberField({
               'min-w-0 bg-transparent text-center tabular-nums outline-none',
               compact && 'text-body font-medium',
               !compact && !large && 'text-lg font-semibold',
-              large && 'font-display text-[36px] leading-none font-bold tracking-tight',
+              large && 'font-display leading-none font-bold tracking-tight',
+              // Con numeros largos (102.5) cede la letra, no los botones.
+              large && (text.length > 4 ? 'text-[28px]' : 'text-[36px]'),
             )}
           />
         </span>

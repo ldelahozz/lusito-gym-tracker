@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Check, Trash, Trophy } from 'lucide-react'
 import { Button } from '@/core/ui/Button'
 import { InfoTip } from '@/core/ui/InfoTip'
@@ -6,11 +7,14 @@ import { cn } from '@/core/ui/cn'
 import { formatSetLine, formatSigned, formatWeight } from '@/core/logic/format'
 import { RIR_VALUES, type SetType } from '@/core/model/types'
 
-export type SetDraft = {
+export type SetValues = {
   weightKg: number
   reps: number
   rir: number
 }
+
+/** Lo que se esta anotando. El RIR es null hasta que la persona lo elige. */
+export type SetDraft = Omit<SetValues, 'rir'> & { rir: number | null }
 
 type Props = {
   /** Numero que ve la persona: 1, 2, 3... dentro de su tipo. */
@@ -20,7 +24,7 @@ type Props = {
   open: boolean
   draft: SetDraft
   /** La misma serie de la vez pasada, si existe. */
-  previous: SetDraft | null
+  previous: SetValues | null
   /** Meta de la rutina para esta serie ("6-8 · RIR 2"). */
   targetText: string | null
   weightStep: number
@@ -32,7 +36,7 @@ type Props = {
 }
 
 /** "+2.5 kg", "+1 rep", "Igual": lo que cambio frente a la vez pasada. */
-function deltaOf(draft: SetDraft, previous: SetDraft | null): { text: string; up: boolean } | null {
+function deltaOf(draft: SetDraft, previous: SetValues | null): { text: string; up: boolean } | null {
   if (!previous) return null
   const weight = Math.round((draft.weightKg - previous.weightKg) * 100) / 100
   if (weight !== 0) return { text: `${formatSigned(weight)} kg`, up: weight > 0 }
@@ -68,6 +72,10 @@ export function SetRow({
   onDelete,
 }: Props) {
   const isWork = type === 'work'
+  /** Falta decir cuantas mas podias: no se rellena solo, porque casi nadie corrige lo ya marcado. */
+  const missingRir = isWork && draft.rir === null
+  /** Tocaste guardar sin elegirlo: se señala donde falta. */
+  const [asked, setAsked] = useState(false)
 
   if (!open) {
     const delta = logged ? deltaOf(draft, previous) : null
@@ -126,7 +134,7 @@ export function SetRow({
   return (
     <div
       data-tone={isWork ? 'azul' : 'cielo'}
-      className="surface-active flex flex-col gap-4 p-4 rounded-card animate-rise"
+      className="surface-active flex flex-col gap-3 p-4 rounded-card animate-rise"
     >
       <div>
         <div className="flex items-center justify-between gap-2">
@@ -176,7 +184,7 @@ export function SetRow({
             ¿Cuántas más podías hacer?
             <InfoTip topic="rir" />
           </p>
-          <div className="flex gap-1.5">
+          <div className={cn('flex gap-1.5 rounded-[15px]', missingRir && asked && 'ring-2 ring-tone ring-offset-4 ring-offset-[#182042]')}>
             {RIR_VALUES.map((value) => {
               const selected = draft.rir === value
               return (
@@ -188,7 +196,7 @@ export function SetRow({
                   aria-label={`RIR ${value}`}
                   onClick={() => onChange({ ...draft, rir: value })}
                   className={cn(
-                    'flex-1 h-12 rounded-[13px] text-lg tabular-nums transition-[transform,background-color] duration-150 active:scale-95',
+                    'flex-1 h-14 rounded-[13px] text-lg tabular-nums transition-[transform,background-color] duration-150 active:scale-95',
                     selected ? 'font-extrabold text-ink' : 'surface-well font-medium',
                   )}
                   // La escala va de orquidea (al limite) a cielo (facil): se lee sin contar.
@@ -199,18 +207,30 @@ export function SetRow({
               )
             })}
           </div>
-          <p className="text-sm text-soft" aria-live="polite">
-            {rirText(draft.rir)} (RIR {draft.rir})
+          <p className={cn('text-sm', missingRir && asked ? 'font-semibold text-text' : 'text-soft')} aria-live="polite">
+            {draft.rir === null ? 'Toca un número. 0 es que ya no salía otra.' : `${rirText(draft.rir)} (RIR ${draft.rir})`}
           </p>
         </div>
       )}
 
       {/* El boton dice justo lo que se va a anotar: se revisa sin buscar arriba. */}
-      <Button variant="primary" size="xl" block onClick={onComplete} className="h-auto min-h-16 py-2">
-        <Check size={23} strokeWidth={2.8} className="shrink-0" />
-        <span className="tabular-nums">
-          {logged ? 'Corregir a' : 'Guardar'} {formatWeight(draft.weightKg)} kg &times; {draft.reps}
-        </span>
+      <Button
+        variant={missingRir ? 'secondary' : 'primary'}
+        size="xl"
+        block
+        onClick={missingRir ? () => setAsked(true) : onComplete}
+        className="h-auto min-h-16 px-3 py-2"
+      >
+        {missingRir ? (
+          <span>Falta: ¿cuántas más?</span>
+        ) : (
+          <>
+            <Check size={23} strokeWidth={2.8} className="shrink-0" />
+            <span className="tabular-nums">
+              {logged ? 'Corregir a' : 'Guardar'} {formatWeight(draft.weightKg)} kg &times; {draft.reps}
+            </span>
+          </>
+        )}
       </Button>
 
       {logged && (

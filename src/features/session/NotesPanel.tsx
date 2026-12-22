@@ -68,7 +68,7 @@ export function NotesPanel({ sessionId, exerciseId }: Props) {
         onBlur={commit}
         rows={2}
         placeholder="Cómo se sintió, qué ajustar la próxima vez..."
-        className="surface-well w-full resize-none rounded-control p-3.5 font-[380] leading-relaxed text-text placeholder:text-muted focus:border-tone-dim focus:outline-none [field-sizing:content]"
+        className="surface-well w-full resize-none rounded-control p-3.5 leading-relaxed text-text placeholder:text-muted focus:border-tone-dim focus:outline-none [field-sizing:content]"
       />
     </label>
   )

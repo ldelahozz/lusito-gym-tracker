@@ -70,6 +70,8 @@ PC para armar rutinas y ver progreso. Funciona sin internet y se sincroniza sola
   `createPortal(document.body)`.
 - Tamaño de texto con `zoom` en `<html>` (`src/core/textSize.ts`): las posiciones calculadas con
   `getBoundingClientRect` hay que dividirlas entre ese zoom.
+- El RIR de hoy nunca llega marcado (`SetDraft.rir` es null): casi nadie corrige lo ya lleno, y de
+  ese dato sale la sugerencia de peso. Si falta, el botón de guardar lo dice.
 - Mientras se descansa, el registro de la serie que sigue queda cerrado (`visibleRowKey`): si se
   abre antes, el tiempo pasa a la cabecera. La barra del descanso nunca debe tapar "Guardar".
 - "Deshacer" la ultima serie vive en `UndoStrip.tsx` y dura hasta guardar la siguiente; no ponerlo

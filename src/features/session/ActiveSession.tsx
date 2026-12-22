@@ -61,7 +61,7 @@ import { NotesPanel, PreviousNote } from './NotesPanel'
 import { RestBar } from './RestBar'
 import { UndoStrip } from './UndoStrip'
 import { ExerciseGuideButton } from './ExerciseGuideButton'
-import { SetRow, type SetDraft } from './SetRow'
+import { SetRow, type SetDraft, type SetValues } from './SetRow'
 import { clearSessionState, loadRestTimer, loadSessionPlan, saveRestTimer, saveSessionPlan } from './session-storage'
 
 type Row = {
@@ -73,7 +73,7 @@ type Row = {
   index: number
   log: SetLog | undefined
   /** La misma serie de la vez pasada, para comparar. */
-  previous: SetDraft | null
+  previous: SetValues | null
   /** Meta de esa serie segun la rutina ("6-8 · RIR 2"). */
   targetText: string | null
   defaults: SetDraft
@@ -213,14 +213,18 @@ export function ActiveSession({
           targetText: target ? `${formatRepRange(target.repsMin, target.repsMax)} · RIR ${target.rir}` : null,
           defaults: log
             ? { weightKg: log.weightKg, reps: log.reps, rir: log.rir }
-            : prefillFor({
-                previousSets,
-                currentSets,
-                type,
-                setIndex: index,
-                // Sin historial se arranca en el extremo bajo del rango.
-                planned: target ? { reps: target.repsMin, rir: target.rir } : null,
-              }),
+            : {
+                ...prefillFor({
+                  previousSets,
+                  currentSets,
+                  type,
+                  setIndex: index,
+                  // Sin historial se arranca en el extremo bajo del rango.
+                  planned: target ? { reps: target.repsMin, rir: target.rir } : null,
+                }),
+                // El esfuerzo de hoy se pregunta siempre: nunca llega ya marcado.
+                rir: null,
+              },
         }
       })
     }
@@ -431,6 +435,7 @@ export function ActiveSession({
     tapFeedback(settings.vibration)
     const draft = draftOf(row)
     const rir = row.type === 'work' ? draft.rir : 0
+    if (rir === null) return
 
     if (row.log) {
       const updated = { ...row.log, weightKg: draft.weightKg, reps: draft.reps, rir }
@@ -771,7 +776,8 @@ export function ActiveSession({
       const next = { ...current }
       for (const row of pendingWorkRows) {
         const proposal = suggestedFor(row.index)
-        if (proposal) next[`${currentExerciseId}:${row.key}`] = proposal
+        const chosen = draftOf(row).rir
+        if (proposal) next[`${currentExerciseId}:${row.key}`] = { ...proposal, rir: chosen }
       }
       return next
     })
@@ -1096,7 +1102,7 @@ export function ActiveSession({
                         <Fragment key={row.key}>
                         {row.key === visibleKey && undoStrip}
                         {/* El margen le avisa al navegador que no la deje bajo la cabecera ni bajo el descanso. */}
-                        <div data-set-key={row.key} className={cn('scroll-mt-32', showRestBar ? 'scroll-mb-64' : 'scroll-mb-4')}>
+                        <div data-set-key={row.key} className={cn('scroll-mt-28', showRestBar ? 'scroll-mb-64' : 'scroll-mb-4')}>
                           <SetRow
                             position={row.position}
                             type={row.type}
