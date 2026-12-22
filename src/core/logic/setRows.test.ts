@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { renumberSets, rowCount, switchSetType, type IndexedSet } from './setRows'
+import { renumberSets, rowCount, switchSetType, visibleRowKey, type IndexedSet } from './setRows'
 
 const s = (id: string, type: IndexedSet['type'], setIndex: number): IndexedSet => ({
   id,
@@ -64,5 +64,19 @@ describe('rowCount', () => {
 
   it('nunca es negativo', () => {
     expect(rowCount(-2, 0)).toBe(0)
+  })
+})
+
+describe('visibleRowKey', () => {
+  it('sin descanso abre la serie que sigue', () => {
+    expect(visibleRowKey({ openKey: null, firstIncomplete: 'work:1', resting: false })).toBe('work:1')
+  })
+
+  it('descansando no abre ninguna, para que nada tape el boton de guardar', () => {
+    expect(visibleRowKey({ openKey: null, firstIncomplete: 'work:1', resting: true })).toBeNull()
+  })
+
+  it('la que tocaste se abre siempre', () => {
+    expect(visibleRowKey({ openKey: 'work:0', firstIncomplete: 'work:1', resting: true })).toBe('work:0')
   })
 })

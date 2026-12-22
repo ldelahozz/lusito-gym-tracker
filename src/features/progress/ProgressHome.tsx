@@ -11,7 +11,7 @@ import { RoutineBadge } from '@/core/ui/RoutineBadge'
 import { Sparkline } from '@/core/ui/Sparkline'
 import { cn } from '@/core/ui/cn'
 import { formatDate, formatWeight } from '@/core/logic/format'
-import { finishedSessions, routineSummary, routineVolumes } from '@/core/logic/progress'
+import { finishedSessions, routineSummary, routineVolumes, sessionsWithSets } from '@/core/logic/progress'
 import { weekActivity } from '@/core/logic/weekPlan'
 import { PR_LABELS } from '@/core/logic/prs'
 import { useRoutineTones } from '@/core/useRoutineTones'
@@ -24,7 +24,7 @@ export function ProgressHome() {
   const toneOf = useRoutineTones()
 
   const sets = useMemo(() => Object.values(state.setLogs), [state.setLogs])
-  const sessions = useMemo(() => Object.values(state.sessions), [state.sessions])
+  const sessions = useMemo(() => sessionsWithSets(Object.values(state.sessions), sets), [state.sessions, sets])
 
   /** Rutinas con al menos una sesion terminada, la mas reciente primero. */
   const routines = useMemo(() => {

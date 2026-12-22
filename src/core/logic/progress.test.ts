@@ -6,6 +6,7 @@ import {
   previousOf,
   routineSummary,
   routineVolumes,
+  sessionsWithSets,
   skippedIn,
   skippedSessions,
   trendBetween,
@@ -324,5 +325,18 @@ describe('routineVolumes', () => {
   it('se queda con las últimas sesiones', () => {
     const sessions = [1, 2, 3, 4].map((n) => session(`s${n}`, n * 100))
     expect(routineVolumes({ sessions, sets: [], routineId: 'upper', limit: 2 })).toEqual([0, 0])
+  })
+})
+
+describe('sessionsWithSets', () => {
+  const sessions = [session('vacia', 1), session('hecha', 2)]
+
+  it('quita las sesiones sin ninguna serie', () => {
+    expect(sessionsWithSets(sessions, [set('hecha', 0, 40, 8)]).map((item) => item.id)).toEqual(['hecha'])
+  })
+
+  it('una serie borrada no cuenta; un calentamiento si', () => {
+    const sets = [set('vacia', 0, 40, 8, 2, { deleted: true }), set('hecha', 0, 20, 10, 0, { type: 'warmup' })]
+    expect(sessionsWithSets(sessions, sets).map((item) => item.id)).toEqual(['hecha'])
   })
 })

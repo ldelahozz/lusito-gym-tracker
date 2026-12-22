@@ -70,6 +70,10 @@ PC para armar rutinas y ver progreso. Funciona sin internet y se sincroniza sola
   `createPortal(document.body)`.
 - Tamaño de texto con `zoom` en `<html>` (`src/core/textSize.ts`): las posiciones calculadas con
   `getBoundingClientRect` hay que dividirlas entre ese zoom.
+- Mientras se descansa, el registro de la serie que sigue queda cerrado (`visibleRowKey`): si se
+  abre antes, el tiempo pasa a la cabecera. La barra del descanso nunca debe tapar "Guardar".
+- "Deshacer" la ultima serie vive en `UndoStrip.tsx` y dura hasta guardar la siguiente; no ponerlo
+  en un aviso que se va solo. Las sesiones sin series se descartan y no cuentan (`sessionsWithSets`).
 - Temporizador flotante (`src/core/floatingTimer.ts`): video en "imagen en imagen" dibujado en
   un canvas. Solo abre con un toque real (en pruebas automáticas usar un clic real, no JS).
 - Windows: `npm run build` a veces falla con EPERM en `dist/favicon.svg`; borrar `dist` y

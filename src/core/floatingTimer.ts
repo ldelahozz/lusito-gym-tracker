@@ -11,6 +11,8 @@
  * Donde no se puede, el boton simplemente no aparece.
  */
 
+import { getPlatform, isStandalone } from './platform'
+
 export type FloatingState = {
   remainingMs: number
   totalMs: number
@@ -36,12 +38,27 @@ let video: HTMLVideoElement | null = null
 let loop: number | undefined
 let source: (() => FloatingState | null) | null = null
 
+
+/**
+ * En la app instalada del iPhone el video flotante falla aunque el sistema diga
+ * que si puede (WebKit 303885). Ahi solo se confia en la pregunta propia de
+ * Safari, que ademas empezara a decir que si cuando Apple lo arregle.
+ */
+function blockedOnInstalledIphone(): boolean {
+  if (getPlatform() !== 'ios' || !isStandalone()) return false
+  const probe = document.createElement('video') as HTMLVideoElement & {
+    webkitSupportsPresentationMode?: (mode: string) => boolean
+  }
+  return probe.webkitSupportsPresentationMode?.('picture-in-picture') !== true
+}
+
 export function canFloat(): boolean {
   return (
     typeof document !== 'undefined' &&
     document.pictureInPictureEnabled === true &&
     typeof HTMLCanvasElement.prototype.captureStream === 'function' &&
-    typeof HTMLVideoElement.prototype.requestPictureInPicture === 'function'
+    typeof HTMLVideoElement.prototype.requestPictureInPicture === 'function' &&
+    !blockedOnInstalledIphone()
   )
 }
 

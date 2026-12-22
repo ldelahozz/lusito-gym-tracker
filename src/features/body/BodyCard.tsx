@@ -16,6 +16,7 @@ import {
   weightHistory,
 } from '@/core/logic/body'
 import { formatDaysAgo, formatWeight } from '@/core/logic/format'
+import { sessionsWithSets } from '@/core/logic/progress'
 import { normalizeSplit } from '@/core/logic/weekPlan'
 import { useData } from '@/core/sync/data-context'
 import { WeightEntryModal } from './WeightEntryModal'
@@ -35,7 +36,7 @@ export function BodyCard() {
 
   const days = trainingDaysPerWeek({
     plannedDays: normalizeSplit(settings.weeklySplit).filter((day) => day !== null).length,
-    sessionStarts: Object.values(state.sessions)
+    sessionStarts: sessionsWithSets(Object.values(state.sessions), Object.values(state.setLogs))
       .filter((session) => !session.deleted && session.endedAt !== null)
       .map((session) => session.startedAt),
     now,

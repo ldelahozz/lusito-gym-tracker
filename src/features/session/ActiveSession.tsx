@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeftRight,
   Check,
@@ -14,6 +14,7 @@ import {
   Plus,
   Repeat,
   SkipForward,
+  Timer,
   TrendingUp,
   Undo2,
 } from 'lucide-react'
@@ -41,7 +42,8 @@ import {
 import { canFloat, closeFloating, isFloating, openFloating } from '@/core/floatingTimer'
 import { detectRecords, recordMessage, topRecord, type PrSet } from '@/core/logic/prs'
 import { setDoubt } from '@/core/logic/setCheck'
-import { renumberSets, rowCount, switchSetType } from '@/core/logic/setRows'
+import { renumberSets, rowCount, switchSetType, visibleRowKey } from '@/core/logic/setRows'
+import { sessionsWithSets } from '@/core/logic/progress'
 import { finalSkipped, setSkipped, skippedLastTime, skippedOf } from '@/core/logic/skips'
 import { canSwap, effectiveLinks, setSwap, swapsOf } from '@/core/logic/swaps'
 import { suggestProgression } from '@/core/logic/suggest'
@@ -57,6 +59,7 @@ import { ExercisePicker } from '@/features/routines/ExercisePicker'
 import { ExerciseListSheet, type ExerciseStatus } from './ExerciseListSheet'
 import { NotesPanel, PreviousNote } from './NotesPanel'
 import { RestBar } from './RestBar'
+import { UndoStrip } from './UndoStrip'
 import { ExerciseGuideButton } from './ExerciseGuideButton'
 import { SetRow, type SetDraft } from './SetRow'
 import { clearSessionState, loadRestTimer, loadSessionPlan, saveRestTimer, saveSessionPlan } from './session-storage'
@@ -79,7 +82,7 @@ type Row = {
 /** Dos toques mas seguidos que esto son un doble toque, no dos series. */
 const DOUBLE_TAP_MS = 1000
 
-/** Cuanto se queda la barra de descanso despues de terminar, antes de quitarse sola. */
+/** Cuanto se queda el aviso "¡A la siguiente!" al terminar el descanso. */
 const REST_DONE_LINGER_MS = 4000
 
 export type SessionSummary = {
@@ -94,9 +97,12 @@ export type SessionSummary = {
 export function ActiveSession({
   session,
   onFinished,
+  onDiscard,
 }: {
   session: Session
   onFinished: (summary: SessionSummary) => void
+  /** Terminar sin ninguna serie anotada: la sesion no se guarda. */
+  onDiscard: (session: Session) => void
 }) {
   const { state, settings, save, saveMany, remove } = useData()
   const { showToast } = useToast()
@@ -144,6 +150,8 @@ export function ActiveSession({
   const advanceTimer = useRef<number | undefined>(undefined)
   /** Serie que arranco el descanso en curso: si se deshace, el descanso tambien. */
   const restStartedBy = useRef<string | null>(null)
+  /** Ultima serie anotada: se puede deshacer hasta que guardes la siguiente. */
+  const [lastSavedId, setLastSavedId] = useState<string | null>(null)
   /** Hacia que lado entra el ejercicio nuevo: 1 desde la derecha, -1 desde la izquierda. */
   const [slideDir, setSlideDir] = useState(1)
   /** Contenido que se mueve con el dedo al deslizar entre ejercicios. */
@@ -230,6 +238,14 @@ export function ActiveSession({
 
   const firstIncomplete = rows.find((row) => !row.log)?.key ?? null
   const activeKey = openKey ?? firstIncomplete
+  /**
+   * Mientras descansas, el registro de la serie que sigue queda cerrado: asi la
+   * barra del descanso nunca tapa el boton de guardar. Se abre solo al terminar,
+   * o si lo tocas antes (y entonces el tiempo pasa a la cabecera).
+   */
+  const resting = restTimer !== null && !isFinished(restTimer, now)
+  const visibleKey = visibleRowKey({ openKey, firstIncomplete, resting })
+  const showRestBar = resting && openKey === null
 
   /**
    * La serie abierta siempre a la vista: al terminar una serie la pantalla baja
@@ -237,16 +253,17 @@ export function ActiveSession({
    * ejercicio, vuelve arriba.
    */
   const hasLogged = currentSets.length > 0
-  const lastScroll = useRef<{ exercise: string; key: string | null } | null>(null)
+  const lastScroll = useRef<{ exercise: string; key: string | null; open: boolean } | null>(null)
   useEffect(() => {
     const previous = lastScroll.current
-    lastScroll.current = { exercise: currentExerciseId, key: activeKey }
+    const open = visibleKey !== null
+    lastScroll.current = { exercise: currentExerciseId, key: activeKey, open }
     const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
     if (previous && previous.exercise !== currentExerciseId) {
       window.scrollTo({ top: 0, behavior })
       return
     }
-    if (!activeKey || previous?.key === activeKey) return
+    if (!activeKey || (previous?.key === activeKey && previous.open === open)) return
     // Recien abierto y sin series hechas: desde arriba, que se vean el nombre, el dibujo
     // y tu nota (si no, se queda a la altura en que estaba la lista de rutinas).
     if (!previous && !hasLogged) {
@@ -258,7 +275,7 @@ export function ActiveSession({
       document.querySelector(`[data-set-key="${activeKey}"]`)?.scrollIntoView({ behavior, block: 'nearest' })
     }, 60)
     return () => window.clearTimeout(timer)
-  }, [activeKey, currentExerciseId, hasLogged])
+  }, [activeKey, visibleKey, currentExerciseId, hasLogged])
   const workDone = currentSets.filter((log) => log.type === 'work').length
 
   /** Ejercicios que marcaste como saltados en esta sesion. */
@@ -269,13 +286,13 @@ export function ActiveSession({
     () =>
       currentExerciseId
         ? skippedLastTime({
-            sessions: Object.values(state.sessions),
+            sessions: sessionsWithSets(Object.values(state.sessions), allSets),
             routineId: session.routineId,
             exerciseId: currentExerciseId,
             currentSessionId: session.id,
           })
         : null,
-    [state.sessions, session.routineId, session.id, currentExerciseId],
+    [state.sessions, allSets, session.routineId, session.id, currentExerciseId],
   )
 
   const draftOf = (row: Row): SetDraft => drafts[`${currentExerciseId}:${row.key}`] ?? row.defaults
@@ -285,7 +302,7 @@ export function ActiveSession({
   }
 
   /**
-   * Al terminar el descanso, la barra dice "¡A la siguiente!" unos segundos y se
+   * Al terminar el descanso, la cabecera dice "¡A la siguiente!" unos segundos y se
    * quita sola: no hace falta tocar "Listo". Si volviste a la app mucho despues,
    * ya no aparece.
    */
@@ -396,8 +413,9 @@ export function ActiveSession({
    * Antes de anotar: un doble toque no registra dos series, y un numero muy
    * fuera de lo normal se pregunta primero.
    */
+  const justSaved = () => Date.now() - lastSavedAt.current < DOUBLE_TAP_MS
   const tryCompleteRow = (row: Row) => {
-    if (Date.now() - lastSavedAt.current < DOUBLE_TAP_MS) return
+    if (justSaved()) return
     unlockAudio()
     const draft = draftOf(row)
     const earlier = currentSets
@@ -431,6 +449,7 @@ export function ActiveSession({
         completedAt: Date.now(),
       }
       save('setLogs', created)
+      setLastSavedId(created.id)
       checkRecords(created)
       if (row.type === 'work' && skipped.includes(currentExerciseId)) {
         save('sessions', { ...session, skippedExerciseIds: setSkipped(skipped, currentExerciseId, false) })
@@ -442,12 +461,6 @@ export function ActiveSession({
         restStartedBy.current = created.id
         setRestTimer(startRest(currentExerciseId, restSeconds, Date.now()))
       }
-      showToast(
-        `${row.type === 'warmup' ? 'Calentamiento' : 'Serie'} ${row.position} guardada`,
-        'info',
-        { label: 'Deshacer', onAction: () => undoRef.current(created.id) },
-      )
-
       // Con la ultima serie de trabajo hecha, el ejercicio se da por terminado.
       // Los calentamientos que queden sin marcar no lo impiden.
       const pendingWork = rows.some(
@@ -479,7 +492,6 @@ export function ActiveSession({
   /**
    * Deshace una serie recien registrada: la quita, borra sus records, detiene el
    * descanso que arranco y deja la serie abierta con lo que habias puesto.
-   * Se llama desde el aviso, asi que siempre usa lo mas reciente (ver undoRef).
    */
   const undoLog = (logId: string) => {
     const log = state.setLogs[logId]
@@ -505,10 +517,6 @@ export function ActiveSession({
     }))
     setOpenKey(key)
   }
-  const undoRef = useRef(undoLog)
-  useEffect(() => {
-    undoRef.current = undoLog
-  })
 
   const deleteRow = (row: Row) => {
     if (!row.log) return
@@ -639,6 +647,16 @@ export function ActiveSession({
       (record) => !record.deleted && ids.has(record.setLogId),
     ).length
   }, [sessionSets, state.personalRecords])
+
+  /** Sin ninguna serie no hay entrenamiento que guardar. */
+  const nothingLogged = sessionSets.length === 0
+
+  const discardSession = () => {
+    setRestTimer(null)
+    clearSessionState()
+    setConfirmFinish(false)
+    onDiscard(session)
+  }
 
   const finishSession = () => {
     const skippedFinal = finalSkipped({
@@ -800,6 +818,20 @@ export function ActiveSession({
     return () => document.removeEventListener('visibilitychange', onVisibility)
   }, [])
 
+  /** La serie que se puede deshacer, si sigue existiendo. */
+  const savedLog = lastSavedId ? state.setLogs[lastSavedId] : undefined
+  const canUndo = savedLog !== undefined && !savedLog.deleted
+  const savedText = canUndo
+    ? `Guardaste ${formatWeight(savedLog.weightKg)} kg × ${savedLog.reps}`
+    : null
+  const undoSaved = () => {
+    // El dedo sigue donde estaba "Guardar": un doble toque no debe deshacer.
+    if (canUndo && !justSaved()) undoLog(savedLog.id)
+  }
+  const undoStrip = savedText !== null && !showRestBar && (
+    <UndoStrip text={savedText} onUndo={undoSaved} className="surface-card pl-3.5" />
+  )
+
   const doneSets = segments.reduce((total, segment) => total + segment.done, 0)
   const totalSets = segments.reduce(
     (total, segment) => total + (segment.status === 'skipped' ? 0 : segment.total),
@@ -868,6 +900,23 @@ export function ActiveSession({
             </span>
           </button>
 
+          {/* Con el registro abierto en pleno descanso, el tiempo se ve aqui y no tapa nada. */}
+          {restTimer && !showRestBar ? (
+            <button
+              type="button"
+              onClick={() => resting && setOpenKey(null)}
+              aria-label={resting ? `Descanso: quedan ${formatDuration(remainingMs(restTimer, now))}. Volver al descanso` : 'Descanso terminado'}
+              className={cn(
+                'flex items-center gap-2 h-11 px-3.5 rounded-full bg-accent-soft text-accent-hi transition-transform duration-100 active:scale-95',
+                !resting && 'animate-glow',
+              )}
+            >
+              <Timer size={17} />
+              <span className="text-body font-semibold tabular-nums">
+                {resting ? formatDuration(remainingMs(restTimer, now)) : '¡A la siguiente!'}
+              </span>
+            </button>
+          ) : (
           <button
             type="button"
             onClick={togglePause}
@@ -882,6 +931,7 @@ export function ActiveSession({
               {formatDuration(elapsed)}
             </span>
           </button>
+          )}
 
           <SyncIndicator />
         </div>
@@ -918,7 +968,7 @@ export function ActiveSession({
       <div
         className={cn(
           'flex-1 mx-auto w-full max-w-3xl px-3 pt-4 flex flex-col gap-5',
-          restTimer ? 'pb-60' : 'pb-16',
+          showRestBar ? 'pb-72' : 'pb-16',
         )}
         ref={swipeRef}
         onTouchStart={onTouchStart}
@@ -1043,19 +1093,22 @@ export function ActiveSession({
                   ) : (
                     <div className="flex flex-col gap-2">
                       {typeRows.map((row) => (
-                        // El margen le avisa al navegador que no la deje bajo la cabecera ni bajo el descanso.
-                        <div key={row.key} data-set-key={row.key} className="scroll-mt-32 scroll-mb-56">
+                        <Fragment key={row.key}>
+                        {row.key === visibleKey && undoStrip}
+                        {/* El margen le avisa al navegador que no la deje bajo la cabecera ni bajo el descanso. */}
+                        <div data-set-key={row.key} className={cn('scroll-mt-32', showRestBar ? 'scroll-mb-64' : 'scroll-mb-4')}>
                           <SetRow
                             position={row.position}
                             type={row.type}
                             logged={Boolean(row.log)}
-                            open={activeKey === row.key}
+                            open={visibleKey === row.key}
                             draft={draftOf(row)}
                             previous={row.previous}
                             targetText={row.targetText}
                             weightStep={settings.weightStep}
                             isRecord={Boolean(row.log && recordSetIds.has(row.log.id))}
                             onOpen={() => {
+                              if (justSaved()) return
                               cancelAdvance()
                               setOpenKey(row.key)
                             }}
@@ -1064,6 +1117,7 @@ export function ActiveSession({
                             onDelete={() => deleteRow(row)}
                           />
                         </div>
+                        </Fragment>
                       ))}
                     </div>
                   )}
@@ -1076,6 +1130,8 @@ export function ActiveSession({
                 </section>
               )
             })}
+
+            {visibleKey === null && undoStrip}
 
             <NotesPanel sessionId={session.id} exerciseId={currentExerciseId} />
 
@@ -1112,15 +1168,21 @@ export function ActiveSession({
         )}
       </div>
 
-      {restTimer && (
+      {restTimer && showRestBar && (
         <RestBar
           timer={restTimer}
           now={now}
           nextUp={nextUp}
           aboveNav={!hideNav}
           onFloat={canFloat() ? openFloat : undefined}
-          onAdjust={(delta) => setRestTimer((current) => adjustRest(current, delta, Date.now()))}
-          onSkip={() => setRestTimer(null)}
+          savedText={savedText}
+          onUndo={undoSaved}
+          onAdjust={(delta) => {
+            if (!justSaved()) setRestTimer((current) => adjustRest(current, delta, Date.now()))
+          }}
+          onSkip={() => {
+            if (!justSaved()) setRestTimer(null)
+          }}
         />
       )}
 
@@ -1174,15 +1236,18 @@ export function ActiveSession({
 
       <ConfirmDialog
         open={confirmFinish}
-        title="Finalizar sesión"
+        title={nothingLogged ? 'No anotaste ninguna serie' : 'Finalizar sesión'}
         description={
-          pendingWorkSets > 0
+          nothingLogged
+            ? 'Si la descartas, no se guarda y no cuenta como día entrenado.'
+            : pendingWorkSets > 0
             ? `Quedan ${pendingWorkSets} series sin registrar. Puedes terminar igual: se guarda lo que sí hiciste, y los ejercicios sin ninguna serie quedan como saltados.`
             : 'Se guarda la duración y todo lo registrado.'
         }
-        confirmLabel="Finalizar"
+        cancelLabel={nothingLogged ? 'Seguir aquí' : 'Cancelar'}
+        confirmLabel={nothingLogged ? 'Descartar' : 'Finalizar'}
         onCancel={() => setConfirmFinish(false)}
-        onConfirm={finishSession}
+        onConfirm={nothingLogged ? discardSession : finishSession}
       />
     </div>
   )

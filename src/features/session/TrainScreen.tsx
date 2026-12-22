@@ -9,10 +9,12 @@ import { IconTile } from '@/core/ui/IconTile'
 import { RoutineBadge } from '@/core/ui/RoutineBadge'
 import { Screen } from '@/core/ui/Screen'
 import { cn } from '@/core/ui/cn'
+import { useToast } from '@/core/ui/toast-context'
+import { removeSessionCascade } from '@/features/progress/session-actions'
 import { previousSessionSets } from '@/core/logic/prefill'
 import { backupReminderDue, daysSince } from '@/core/logic/backup'
 import { formatDaysAgo, formatDuration, formatWeight } from '@/core/logic/format'
-import { routineSummary, summaryText } from '@/core/logic/progress'
+import { routineSummary, sessionsWithSets, summaryText } from '@/core/logic/progress'
 import {
   WEEKDAYS,
   isSplitEmpty,
@@ -24,7 +26,7 @@ import {
 } from '@/core/logic/weekPlan'
 import type { RoutineTone } from '@/core/logic/tones'
 import { newId } from '@/core/model/ids'
-import type { Routine } from '@/core/model/types'
+import type { Routine, Session } from '@/core/model/types'
 import { useData } from '@/core/sync/data-context'
 import { useRoutineTones } from '@/core/useRoutineTones'
 import { exerciseName, listRoutineExercises, listRoutines } from '@/core/sync/selectors'
@@ -81,7 +83,8 @@ function WeekStrip({
 }
 
 export function TrainScreen() {
-  const { state, settings, save } = useData()
+  const { state, settings, save, remove } = useData()
+  const { showToast } = useToast()
   const navigate = useNavigate()
   const toneOf = useRoutineTones()
 
@@ -114,17 +117,37 @@ export function TrainScreen() {
 
   const sets = useMemo(() => Object.values(state.setLogs), [state.setLogs])
   const sessions = useMemo(() => Object.values(state.sessions), [state.sessions])
-  const week = useMemo(() => weekActivity({ sessions, split, now }), [sessions, split, now])
+  /** Sin contar las que se abrieron y cerraron sin anotar nada. */
+  const realSessions = useMemo(() => sessionsWithSets(sessions, sets), [sessions, sets])
+  const week = useMemo(() => weekActivity({ sessions: realSessions, split, now }), [realSessions, split, now])
   /** Como te fue la ultima vez con cada rutina, para decirlo sin tener que ir a Progreso. */
-  const lastTime = (routineId: string) => routineSummary({ sets, sessions, routineId })
+  const lastTime = (routineId: string) => routineSummary({ sets, sessions: realSessions, routineId })
 
   const otherRoutines = todayRoutine
     ? routines.filter((routine) => routine.id !== todayRoutine.id)
     : routines
 
+  /** Quita la sesion vacia (y sus notas), con forma de recuperarla. */
+  const discardSession = (session: Session) => {
+    const notes = Object.values(state.sessionNotes).filter((note) => !note.deleted && note.sessionId === session.id)
+    removeSessionCascade(state, remove, session.id)
+    showToast('Sesión descartada', 'info', {
+      label: 'Deshacer',
+      onAction: () => {
+        for (const note of notes) save('sessionNotes', { ...note, deleted: false })
+        save('sessions', { ...session, deleted: false })
+      },
+    })
+  }
+
   if (activeSession) {
     return (
-      <ActiveSession key={activeSession.id} session={activeSession} onFinished={setSummary} />
+      <ActiveSession
+        key={activeSession.id}
+        session={activeSession}
+        onFinished={setSummary}
+        onDiscard={discardSession}
+      />
     )
   }
 

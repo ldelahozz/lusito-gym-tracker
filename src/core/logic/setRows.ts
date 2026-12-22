@@ -62,3 +62,15 @@ export function switchSetType<T extends IndexedSet>(sets: readonly T[], setId: s
 export function rowCount(planned: number, loggedCount: number): number {
   return Math.max(0, Math.max(planned, loggedCount))
 }
+
+/**
+ * Que serie se muestra abierta. La que tocaste manda; si no, la que sigue,
+ * salvo que estes descansando.
+ */
+export function visibleRowKey(params: {
+  openKey: string | null
+  firstIncomplete: string | null
+  resting: boolean
+}): string | null {
+  return params.openKey ?? (params.resting ? null : params.firstIncomplete)
+}

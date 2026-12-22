@@ -75,6 +75,18 @@ function round2(value: number): number {
   return Math.round(value * 100) / 100
 }
 
+/**
+ * Quita las sesiones sin ninguna serie anotada: abrir una rutina por error y
+ * cerrarla no es entrenar. Un calentamiento si cuenta.
+ */
+export function sessionsWithSets<T extends { id: string }>(
+  sessions: readonly T[],
+  sets: readonly { sessionId: string; deleted?: boolean }[],
+): T[] {
+  const used = new Set(sets.filter((set) => !set.deleted).map((set) => set.sessionId))
+  return sessions.filter((session) => used.has(session.id))
+}
+
 /** Sesiones terminadas y no borradas, de la mas vieja a la mas nueva. */
 export function finishedSessions<T extends ProgressSession>(
   sessions: readonly T[],
