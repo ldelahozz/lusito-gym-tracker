@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Archive, ArchiveRestore, ArrowLeft, Dumbbell, Merge, Pencil, Trash } from 'lucide-react'
+import { Archive, ArchiveRestore, ArrowLeft, ChevronRight, Dumbbell, Merge, Pencil, Trash } from 'lucide-react'
 import { exerciseArt } from '@/core/logic/exerciseArt'
 import { Button } from '@/core/ui/Button'
 import { Card } from '@/core/ui/Card'
@@ -14,6 +14,7 @@ import { Modal } from '@/core/ui/Modal'
 import { Screen } from '@/core/ui/Screen'
 import { useToast } from '@/core/ui/toast-context'
 import { cleanExerciseName, findExerciseByName, normalizeExerciseName, planExerciseMerge } from '@/core/logic/names'
+import { muscleText, musclesOf } from '@/core/logic/muscles'
 import type { Exercise } from '@/core/model/types'
 import type { CollectionName } from '@/core/sync/collections'
 import { useData, type NewDoc } from '@/core/sync/data-context'
@@ -23,6 +24,7 @@ import {
   exerciseHasHistory,
   listExercises,
 } from '@/core/sync/selectors'
+import { MuscleModal } from './MuscleModal'
 
 type SaveEntry = { collection: CollectionName; doc: NewDoc<CollectionName> }
 
@@ -36,6 +38,7 @@ export function ExerciseCatalogScreen() {
   const [renameText, setRenameText] = useState('')
   const [merging, setMerging] = useState<Exercise | null>(null)
   const [mergeTargetId, setMergeTargetId] = useState<string | null>(null)
+  const [choosing, setChoosing] = useState<Exercise | null>(null)
   const [pendingDelete, setPendingDelete] = useState<Exercise | null>(null)
 
   const exercises = useMemo(() => listExercises(state, showArchived), [state, showArchived])
@@ -138,6 +141,7 @@ export function ExerciseCatalogScreen() {
             const sets = countSetsOf(state, exercise.id)
             const hasHistory = exerciseHasHistory(state, exercise.id)
             const art = exerciseArt(exercise.name)
+            const muscles = musclesOf(exercise)
             return (
               <Card key={exercise.id} className="p-3 flex items-center gap-3">
                 {art && <ExerciseArt art={art} pose={0} className="w-20 shrink-0 border border-line" />}
@@ -150,6 +154,15 @@ export function ExerciseCatalogScreen() {
                       {exercise.archived ? ' · Archivado' : ''}
                     </p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => setChoosing(exercise)}
+                    aria-label={`Músculos de ${exercise.name}: ${muscles ? muscleText(muscles) : 'sin elegir'}`}
+                    className="surface-key flex min-h-11 items-center gap-2 rounded-control px-3 py-1.5 text-left text-sm"
+                  >
+                    <span className="min-w-0 flex-1">{muscles ? muscleText(muscles) : 'Elegir músculo'}</span>
+                    <ChevronRight size={16} className="shrink-0 text-muted" />
+                  </button>
                   <div className="flex items-center gap-1 -ml-2">
                     <IconButton
                       icon={Pencil}
@@ -189,6 +202,19 @@ export function ExerciseCatalogScreen() {
             {showArchived ? 'Ocultar archivados' : `Ver archivados (${archivedCount})`}
           </Button>
         </div>
+      )}
+
+      {choosing && (
+        <MuscleModal
+          key={choosing.id}
+          exercise={choosing}
+          onClose={() => setChoosing(null)}
+          onSave={(muscles) => {
+            save('exercises', { ...choosing, muscles })
+            setChoosing(null)
+            showToast('Músculos guardados')
+          }}
+        />
       )}
 
       <Modal

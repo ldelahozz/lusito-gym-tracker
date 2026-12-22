@@ -13,7 +13,7 @@ el entrenamiento y se sincroniza sola entre celular y PC. Tema oscuro, en españ
 |---|---|
 | **Entrenar** | Te dice qué rutina toca hoy según tu split semanal. Durante la sesión ves un ejercicio a la vez, con el peso y las reps de la vez pasada ya escritos: registrar una serie es tocar cuántas más podías hacer y guardar (y se puede deshacer). Sugiere cuándo subir de peso con doble progresión. Descanso con cuenta regresiva que dice qué sigue, vibración y sonido, y un temporizador flotante que se ve encima de otras apps (Chrome en Android 105+). Avisa récords al momento. Al terminar te dice en qué ejercicios subiste. Puedes saltarte un ejercicio o cambiarlo solo por hoy. Cada ejercicio conocido trae un dibujo animado de cómo se hace, con los músculos que trabajan en azul. |
 | **Rutinas** | Rutinas con sus ejercicios en orden, cada una con su color. Cada serie con su rango de reps (6-8) y RIR objetivo, descanso con ruedita de minutos y segundos. Split semanal (qué rutina va cada día) y cuántos días quieres entrenar por semana: cuenta cualquier día y puede ser menos de lo planeado. Catálogo de ejercicios: renombrar, fusionar, archivar. |
-| **Progreso** | Por rutina, sesión contra sesión: qué ejercicios subieron, se quedaron igual o bajaron, con la diferencia de peso, reps y RIR serie por serie. Detalle por ejercicio con gráfica explicada en una frase, historial y fuerza relativa. Tu cuerpo: peso, proteína de referencia y calorías de mantenimiento estimadas. |
+| **Progreso** | Por rutina, sesión contra sesión: qué ejercicios subieron, se quedaron igual o bajaron, con la diferencia de peso, reps y RIR serie por serie. Detalle por ejercicio con gráfica explicada en una frase, historial y fuerza relativa. Series por músculo de la semana. Tu cuerpo: peso, proteína de referencia y calorías de mantenimiento estimadas. |
 | **Ajustes** | Tus datos (sexo, año de nacimiento, altura), paso del peso, calentamientos, sugerencias, sonido, vibración, tamaño del texto y guía rápida. Respaldo en archivo, borrado definitivo y, para el dueño, la lista de invitados. |
 
 ## Correr en local
@@ -157,6 +157,9 @@ Los globos "?" de la app y la guía rápida (Ajustes) explican cada pauta con su
   rango en todas las series con el RIR planeado (`src/core/logic/suggest.ts`).
 - **Descansos:** ACSM 2009 (2-3 min en ejercicios grandes, 1-2 min en chicos); Singer y
   cols. 2024 (más de 60-90 s ayuda un poco al músculo).
+- **Series por músculo:** ACSM 2026 (10 o más por semana ayudan más al músculo); Pelland y cols.
+  2026 (el músculo principal cuenta 1 y los que ayudan, 0.5). Clasificación en
+  `src/core/logic/muscles.ts`; se corrige por ejercicio en el catálogo.
 - **Proteína:** Morton y cols. 2018, 1.6 g/kg al día (hasta ~2.2 g/kg).
 - **Calorías:** fórmula de Mifflin-St Jeor (1990) por un factor de actividad según tus días
   de entreno (`src/core/logic/body.ts`).

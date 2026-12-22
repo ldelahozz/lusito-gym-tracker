@@ -16,8 +16,9 @@ export const HELP = {
     body: [
       'Cuántas repeticiones más podías hacer con buena técnica cuando paraste. RIR 0: no salía ni una más. RIR 2: te quedaban dos.',
       'En las series de trabajo se suele entrenar entre 0 y 3 de RIR: cerca del fallo, pero sin llegar siempre. Al principio cuesta calcularlo; con la práctica se afina.',
+      'Llegar siempre hasta que no salga ni una más no dio mejores resultados de forma consistente.',
     ],
-    source: 'Zourdos y cols., 2016 (escala de RIR)',
+    source: 'Zourdos y cols., 2016 (escala de RIR); ACSM, 2026',
   },
   repRange: {
     title: 'Rango de repeticiones',
@@ -74,6 +75,15 @@ export const HELP = {
   volume: {
     title: 'Volumen',
     body: ['Peso × repeticiones de todas tus series de trabajo, sumado. Da una idea del trabajo total de la sesión.'],
+  },
+  muscleSets: {
+    title: 'Series por músculo',
+    body: [
+      'Cuántas series de trabajo llevó cada músculo en la semana. El que más trabaja en el ejercicio cuenta una serie y los que ayudan, media. Por ejemplo, un jalón cuenta 1 para la espalda y 0.5 para el bíceps.',
+      'Para ganar músculo, 10 o más series a la semana dieron más resultado, y cada serie extra suma un poco menos que la anterior. Con menos también se avanza.',
+      'Si un ejercicio está mal clasificado, cámbialo en Rutinas, en tu catálogo de ejercicios.',
+    ],
+    source: 'ACSM, 2026; Pelland y cols., 2026',
   },
   skip: {
     title: 'Saltar ejercicio',

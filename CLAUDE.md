@@ -57,6 +57,11 @@ PC para armar rutinas y ver progreso. Funciona sin internet y se sincroniza sola
   los muestra `src/core/ui/ExerciseArt.tsx` y, en Entrenar, `ExerciseGuideButton.tsx`. Para agregar
   uno: las dos imágenes y una línea en ese archivo. Hechos con Gemini: chat nuevo por ejercicio,
   un dibujo ya hecho como referencia de estilo, y la postura final editando la primera.
+- Músculos de cada ejercicio: `src/core/logic/muscles.ts`, por la clave del dibujo; `Exercise.muscles`
+  es lo que la persona corrige en el catálogo y manda. Las 10 series son referencia suave: no pintar
+  como falla a quien no llega.
+- De la guía ACSM 2026 solo se leyó el resumen: no habla de descansos ni de cuánto subir, por eso esas
+  ayudas siguen citando la de 2009.
 - `firestore.rules`: acceso por lista de invitados (`guests/{correo}`). Si cambian, Luis tiene
   que pegarlas a mano en la consola de Firebase (explicarle los clics).
 

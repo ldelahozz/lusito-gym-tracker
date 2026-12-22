@@ -18,6 +18,7 @@ import { PR_LABELS } from '@/core/logic/prs'
 import { useRoutineTones } from '@/core/useRoutineTones'
 import { useData } from '@/core/sync/data-context'
 import { exerciseName } from '@/core/sync/selectors'
+import { MuscleCard } from './MuscleCard'
 
 export function ProgressHome() {
   const { state, settings } = useData()
@@ -178,6 +179,8 @@ export function ProgressHome() {
             )
           })}
         </section>
+
+        <MuscleCard />
 
         <section className="flex flex-col gap-2.5">
           <h2 className="px-1 section-label">Tu cuerpo</h2>

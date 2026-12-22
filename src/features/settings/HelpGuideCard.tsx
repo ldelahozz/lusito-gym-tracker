@@ -14,6 +14,7 @@ const ORDER: HelpKey[] = [
   'records',
   'e1rm',
   'volume',
+  'muscleSets',
   'relativeStrength',
   'protein',
   'calories',

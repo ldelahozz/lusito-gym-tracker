@@ -5,6 +5,7 @@
  * campos de sincronizacion: cuando se modifico, desde que dispositivo,
  * y si esta borrado (borrado logico: nunca se elimina de verdad al sincronizar).
  */
+import type { MuscleMap } from '@/core/logic/muscles'
 import type { DeviceKind } from '@/core/logic/conflict'
 import type { RoutineTone } from '@/core/logic/tones'
 
@@ -25,6 +26,8 @@ export type Exercise = SyncFields & {
   /** Nombre sin acentos, minusculas y sin espacios de mas: evita historiales duplicados. */
   normalizedName: string
   archived: boolean
+  /** Musculos elegidos a mano. Si falta, se usa la clasificacion por nombre. */
+  muscles?: MuscleMap
 }
 
 export type Routine = SyncFields & {
