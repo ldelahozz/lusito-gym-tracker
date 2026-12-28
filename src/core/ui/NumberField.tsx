@@ -17,6 +17,8 @@ type Props = {
   compact?: boolean
   /** Numeros grandes, para leerlos de un vistazo mientras entrenas. */
   large?: boolean
+  /** Sin caja alrededor y con botones redondos: solo el numero. */
+  bare?: boolean
   /**
    * El valor cambia con cada tecla, sin esperar a salir del campo. Para numeros
    * que se guardan con un boton: asi nunca se guarda el anterior.
@@ -45,6 +47,7 @@ export function NumberField({
   ariaLabel,
   compact,
   large,
+  bare,
   live,
 }: Props) {
   const [text, setText] = useState(() => value.toFixed(decimals))
@@ -77,18 +80,20 @@ export function NumberField({
 
   // Los botones se angostan un poco si falta espacio, pero el numero siempre se ve completo.
   const buttonClass = cn(
-    'surface-key grid place-items-center shrink min-w-8 rounded-[10px] text-muted hover:text-text',
+    'surface-key grid place-items-center text-muted hover:text-text',
+    bare ? 'shrink-0 rounded-full' : 'shrink min-w-8 rounded-[10px]',
     'transition-transform duration-100 active:scale-90',
     'disabled:opacity-30 disabled:pointer-events-none',
-    compact ? 'h-10 w-10' : large ? 'h-[66px] w-[70px] text-accent-hi' : 'h-11 w-11',
+    compact ? 'h-10 w-10' : bare ? 'size-15 [@media(max-height:720px)]:size-12 text-accent-hi' : large ? 'h-[66px] w-[70px] text-accent-hi' : 'h-11 w-11',
   )
   const iconSize = compact ? 15 : large ? 30 : 18
 
   return (
     <div
       className={cn(
-        'surface-well flex items-center gap-1 rounded-control',
-        compact ? 'p-1' : 'p-1.5',
+        'flex items-center gap-1',
+        !bare && 'surface-well rounded-control',
+        !bare && (compact ? 'p-1' : 'p-1.5'),
         className,
       )}
     >
@@ -136,7 +141,7 @@ export function NumberField({
               !compact && !large && 'text-lg font-semibold',
               large && 'font-display leading-none font-bold tracking-tight',
               // Con numeros largos (102.5) cede la letra, no los botones.
-              large && (text.length > 4 ? 'text-[28px]' : 'text-[36px]'),
+              large && (bare ? 'text-[42px] [@media(max-height:720px)]:text-[34px]' : text.length > 4 ? 'text-[28px]' : 'text-[36px]'),
             )}
           />
         </span>

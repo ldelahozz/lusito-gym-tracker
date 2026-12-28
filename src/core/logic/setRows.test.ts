@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lastPendingSlot, nextRowKey, renumberSets, shiftAfterRemoval, slotsOf, switchSetType, visibleRowKey, type IndexedSet } from './setRows'
+import { lastPendingSlot, nextRowKey, renumberSets, shiftAfterRemoval, slotsOf, switchSetType, visibleRowKey, type IndexedSet, openKeyAfterRemoval } from './setRows'
 
 const s = (id: string, type: IndexedSet['type'], setIndex: number): IndexedSet => ({
   id,
@@ -110,5 +110,22 @@ describe('visibleRowKey', () => {
 
   it('la que tocaste se abre siempre', () => {
     expect(visibleRowKey({ openKey: 'work:0', firstIncomplete: 'work:1', resting: true })).toBe('work:0')
+  })
+})
+
+describe('openKeyAfterRemoval', () => {
+  it('quitar la ultima no mueve la que tienes abierta', () => {
+    expect(openKeyAfterRemoval('work:0', 'work', 2, [false, false, false])).toBe('work:0')
+  })
+  it('se recorre si la quitada iba antes', () => {
+    expect(openKeyAfterRemoval('work:2', 'work', 1, [true, false, false])).toBe('work:1')
+  })
+  it('si era la abierta, abre otra pendiente en vez de volver al calentamiento', () => {
+    expect(openKeyAfterRemoval('work:2', 'work', 2, [false, true, false])).toBe('work:0')
+    expect(openKeyAfterRemoval('work:1', 'work', 1, [true, false])).toBeNull()
+  })
+  it('quitar un calentamiento no cierra la serie de trabajo', () => {
+    expect(openKeyAfterRemoval('work:0', 'warmup', 1, [false, false])).toBe('work:0')
+    expect(openKeyAfterRemoval(null, 'work', 1, [false, false])).toBeNull()
   })
 })

@@ -109,3 +109,24 @@ export function visibleRowKey(params: {
 }): string | null {
   return params.openKey ?? (params.resting ? null : params.firstIncomplete)
 }
+
+/**
+ * Que serie queda abierta al quitar otra. Si era posterior, se recorre con las demas;
+ * si era la misma, se abre otra pendiente de su tipo. Asi, quitar una serie de trabajo
+ * no te regresa al calentamiento que decidiste saltar.
+ */
+export function openKeyAfterRemoval(
+  openKey: string | null,
+  type: SetType,
+  removed: number,
+  done: readonly boolean[],
+): string | null {
+  if (!openKey?.startsWith(`${type}:`)) return openKey
+  const open = Number(openKey.slice(type.length + 1))
+  if (open < removed) return openKey
+  if (open > removed) return `${type}:${open - 1}`
+  const left = done.filter((_, index) => index !== removed)
+  const ahead = left.findIndex((isDone, index) => index >= removed && !isDone)
+  const next = ahead >= 0 ? ahead : left.indexOf(false)
+  return next >= 0 ? `${type}:${next}` : null
+}

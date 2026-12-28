@@ -30,12 +30,13 @@ export function ExerciseGuideButton({ exerciseId, exerciseName }: Props) {
           type="button"
           onClick={() => setOpen(true)}
           aria-label={`Ver cómo se hace ${exerciseName}`}
-          className="shrink-0 size-20 rounded-control overflow-hidden border border-line active:scale-95 transition-transform"
+          // Toma el espacio que sobre: grande si cabe, chico antes que obligar a desplazarse.
+          className="relative w-full flex-1 min-h-20 max-h-60 [@media(max-height:720px)]:min-h-14 active:opacity-80 transition-opacity"
         >
-          <ExerciseArt art={art} className="rounded-none" />
+          <ExerciseArt art={art} className="absolute! inset-y-0 left-1/2 h-full -translate-x-1/2 rounded-none" />
         </button>
       ) : (
-        <IconButton icon={Video} label={`Ver video de ${exerciseName}`} onClick={() => setOpen(true)} />
+        <IconButton icon={Video} label={`Ver video de ${exerciseName}`} className="self-end" onClick={() => setOpen(true)} />
       )}
       <Modal
         open={open}

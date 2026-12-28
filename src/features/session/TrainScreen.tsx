@@ -31,7 +31,8 @@ import type { Routine, Session } from '@/core/model/types'
 import { useData } from '@/core/sync/data-context'
 import { useRoutineTones } from '@/core/useRoutineTones'
 import { exerciseName, listRoutineExercises, listRoutines } from '@/core/sync/selectors'
-import { ActiveSession, type SessionSummary } from './ActiveSession'
+import { ActiveSession } from './ActiveSession'
+import type { SessionSummary } from './useActiveSession'
 import { clearSessionState } from './session-storage'
 
 const DAY_LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'] as const

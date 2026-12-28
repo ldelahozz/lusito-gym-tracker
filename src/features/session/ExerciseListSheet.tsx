@@ -2,8 +2,7 @@ import { Check, Flag, SkipForward } from 'lucide-react'
 import { Button } from '@/core/ui/Button'
 import { Modal } from '@/core/ui/Modal'
 import { cn } from '@/core/ui/cn'
-
-export type ExerciseStatus = 'done' | 'partial' | 'skipped' | 'pending'
+import type { ExerciseStatus } from '@/core/logic/sessionOrder'
 
 type Item = {
   id: string

@@ -28,6 +28,8 @@ export function readTextSize(): TextSize {
 export function applyTextSize(size: TextSize): void {
   const zoom = TEXT_SIZES.find((item) => item.id === size)?.zoom ?? 1
   document.documentElement.style.zoom = zoom === 1 ? '' : String(zoom)
+  // El alto de la pantalla (dvh) no toma en cuenta el zoom: quien lo use, lo divide entre esto.
+  document.documentElement.style.setProperty('--page-zoom', String(zoom))
 }
 
 export function saveTextSize(size: TextSize): void {

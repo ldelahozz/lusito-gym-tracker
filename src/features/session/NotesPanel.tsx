@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NotebookPen } from 'lucide-react'
 import { newId } from '@/core/model/ids'
 import { useData } from '@/core/sync/data-context'
@@ -9,29 +9,13 @@ type Props = {
   exerciseId: string
 }
 
-/** Lo que anotaste la vez pasada, a la vista antes de empezar el ejercicio. */
-export function PreviousNote({ sessionId, exerciseId }: Props) {
-  const { state } = useData()
-
-  const previousNote = useMemo(() => {
-    const sessions = Object.values(state.sessions)
-      .filter((session) => !session.deleted && session.id !== sessionId)
-      .sort((a, b) => b.startedAt - a.startedAt)
-    for (const session of sessions) {
-      const found = findSessionNote(state, session.id, exerciseId)
-      if (found?.text.trim()) return found.text.trim()
-    }
-    return null
-  }, [state, sessionId, exerciseId])
-
-  if (!previousNote) return null
+/** Lo que anotaste la vez pasada, completo. */
+export function PreviousNote({ text }: { text: string | null }) {
+  if (!text) return null
   return (
-    <div data-tone="orquidea" className="surface-tint flex gap-3 rounded-control px-3.5 py-3">
-      <NotebookPen size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-tone" />
-      <div className="min-w-0">
-        <p className="text-sm font-semibold text-tone-hi">Tu nota de la vez pasada</p>
-        <p className="note-text whitespace-pre-line break-words">{previousNote}</p>
-      </div>
+    <div data-tone="orquidea" className="surface-tint rounded-control px-3.5 py-3">
+      <p className="text-sm font-semibold text-tone-hi">Tu nota de la vez pasada</p>
+      <p className="note-text whitespace-pre-line break-words">{text}</p>
     </div>
   )
 }
@@ -40,7 +24,7 @@ export function PreviousNote({ sessionId, exerciseId }: Props) {
 const SAVE_AFTER_MS = 700
 
 /** Nota de hoy: se guarda sola mientras escribes, y tambien si cambias de ejercicio a medias. */
-export function NotesPanel({ sessionId, exerciseId, onFocus }: Props & { onFocus?: () => void }) {
+export function NotesPanel({ sessionId, exerciseId }: Props) {
   const { state, save } = useData()
   const [text, setText] = useState('')
   const note = findSessionNote(state, sessionId, exerciseId)
@@ -88,14 +72,13 @@ export function NotesPanel({ sessionId, exerciseId, onFocus }: Props & { onFocus
       </span>
       <textarea
         value={text}
-        onFocus={onFocus}
         onChange={(event) => {
           setText(event.target.value)
           window.clearTimeout(timer.current)
           timer.current = window.setTimeout(() => latest.current(), SAVE_AFTER_MS)
         }}
         onBlur={commit}
-        rows={2}
+        rows={3}
         placeholder="Cómo se sintió, qué ajustar la próxima vez..."
         className="surface-well w-full resize-none rounded-control p-3.5 leading-relaxed text-text placeholder:text-muted focus:border-tone-dim focus:outline-none [field-sizing:content]"
       />

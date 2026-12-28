@@ -73,17 +73,22 @@ PC para armar rutinas y ver progreso. Funciona sin internet y se sincroniza sola
 - Un efecto de React no debe devolver `window.scrollTo(...)`: en Chrome nuevo es una promesa y la
   app se queda en blanco. Usar llaves.
 - Animaciones de pantalla con `animation-fill-mode: backwards`: un `transform` que se queda
-  aplicado rompe las barras `position: fixed` de adentro. Las barras fijas (descanso) van con
+  aplicado rompe las barras `position: fixed` de adentro. Las barras fijas van con
   `createPortal(document.body)`.
 - Tamaño de texto con `zoom` en `<html>` (`src/core/textSize.ts`): las posiciones calculadas con
   `getBoundingClientRect` hay que dividirlas entre ese zoom.
 - El RIR de hoy nunca llega marcado (`SetDraft.rir` es null): casi nadie corrige lo ya lleno, y de
   ese dato sale la sugerencia de peso. Si falta, el botón de guardar lo dice.
 - Mientras se descansa, el registro de la serie que sigue queda cerrado (`visibleRowKey`): si se
-  abre antes, el tiempo pasa a la cabecera. La barra del descanso nunca debe tapar "Guardar".
+  abre antes, el tiempo pasa a la cabecera. El descanso (`RestPanel.tsx`) ocupa el lugar de la serie:
+  nada flota encima de "Guardar".
+- Entrenar muestra una serie a la vez. La lógica vive en `useActiveSession.ts` y el descanso en
+  `useRestTimer.ts`; `ActiveSession.tsx` solo pinta. Debe caber sin desplazarse en 375 × 667: el dibujo
+  toma el espacio que sobra. El botón principal va siempre abajo y es uno solo (`MainAction`).
+- Nada debe regresar al calentamiento a quien lo saltó (`openKeyAfterRemoval`).
 - Series de la sesión (`setRows.ts`): cada una tiene su lugar y nunca se esconde una registrada
   (`slotsOf`). Borrar deja el lugar libre, no renumera. Hechas una de trabajo, los calentamientos
-  que falten ya no se piden (`nextRowKey`). Agregar y quitar va a la vista (`SetCounter.tsx`), no en
+  que falten ya no se piden (`nextRowKey`). Agregar y quitar va a la vista (`SetChips.tsx`), no en
   el menú. Los conteos usan las series de hoy, no las de la rutina.
 - Toda ventana pasa por `Modal`: ahí se registra el botón Atrás del celular (`src/core/backStack.ts`).
 - Si la nube rechaza un guardado, el estado es `problem` y se ofrece reintentar; no ocultarlo.
