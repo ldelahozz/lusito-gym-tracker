@@ -6,6 +6,8 @@ import type { CollectionName } from '@/core/sync/collections'
 import type { DataState, NewDoc } from '@/core/sync/data-context'
 import { listRoutineExercises, listRoutines, nextOrder } from '@/core/sync/selectors'
 
+export const NEW_ROUTINE_NAME = 'Rutina nueva'
+
 export type SaveEntry = { collection: CollectionName; doc: NewDoc<CollectionName> }
 
 /** true si la rutina ya tiene entrenamientos registrados (entonces no se borra: se archiva). */

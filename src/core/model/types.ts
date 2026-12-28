@@ -26,6 +26,8 @@ export type Exercise = SyncFields & {
   /** Nombre sin acentos, minusculas y sin espacios de mas: evita historiales duplicados. */
   normalizedName: string
   archived: boolean
+  /** El nombre lo escogio la persona: se muestra tal cual, sin pasarlo a español. */
+  ownName?: boolean
   /** Musculos elegidos a mano. Si falta, se usa la clasificacion por nombre. */
   muscles?: MuscleMap
 }

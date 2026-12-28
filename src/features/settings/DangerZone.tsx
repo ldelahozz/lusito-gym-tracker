@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { displayName } from '@/core/logic/exerciseArt'
 import { AlertTriangle, Trash } from 'lucide-react'
 import { Button } from '@/core/ui/Button'
 import { Card } from '@/core/ui/Card'
@@ -144,7 +145,7 @@ export function DangerZone() {
         <p className="text-body font-medium">Ejercicios archivados</p>
         {archivedExercises.length === 0 ? (
           <p className="text-sm text-muted">
-            No hay. Para borrar un ejercicio para siempre, primero archívalo en Rutinas &rsaquo; Ejercicios.
+            No hay. Para borrar un ejercicio para siempre, primero archívalo en Rutinas &rsaquo; Mis ejercicios.
           </p>
         ) : (
           archivedExercises.map((exercise) => (
@@ -152,8 +153,8 @@ export function DangerZone() {
               key={exercise.id}
               className="flex items-center gap-3 pl-3 pr-1 py-1 rounded-control surface-well"
             >
-              <span className="flex-1 min-w-0 text-sm truncate">{exercise.name}</span>
-              <Button size="sm" variant="ghost" onClick={() => askExercise(exercise.id, exercise.name)}>
+              <span className="flex-1 min-w-0 text-sm truncate">{displayName(exercise)}</span>
+              <Button size="sm" variant="ghost" onClick={() => askExercise(exercise.id, displayName(exercise))}>
                 <Trash size={15} />
                 Borrar
               </Button>

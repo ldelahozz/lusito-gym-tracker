@@ -20,43 +20,6 @@ export function cleanExerciseName(raw: string): string {
   return raw.replace(/\s+/g, ' ').trim()
 }
 
-export type NamedExercise = {
-  id: string
-  name: string
-  normalizedName: string
-  archived?: boolean
-  deleted?: boolean
-}
-
-/** Busca un ejercicio existente con el mismo nombre, ignorando acentos y mayusculas. */
-export function findExerciseByName<T extends NamedExercise>(
-  exercises: readonly T[],
-  rawName: string,
-): T | undefined {
-  const normalized = normalizeExerciseName(rawName)
-  if (!normalized) return undefined
-  return exercises.find((exercise) => !exercise.deleted && exercise.normalizedName === normalized)
-}
-
-/** Sugerencias para el autocompletado, ordenadas: primero las que empiezan igual. */
-export function suggestExercises<T extends NamedExercise>(
-  exercises: readonly T[],
-  query: string,
-  limit = 8,
-): T[] {
-  const normalized = normalizeExerciseName(query)
-  const available = exercises.filter((exercise) => !exercise.deleted && !exercise.archived)
-  if (!normalized) return available.slice(0, limit)
-
-  const starts: T[] = []
-  const contains: T[] = []
-  for (const exercise of available) {
-    if (exercise.normalizedName.startsWith(normalized)) starts.push(exercise)
-    else if (exercise.normalizedName.includes(normalized)) contains.push(exercise)
-  }
-  return [...starts, ...contains].slice(0, limit)
-}
-
 export type MergeableLink = {
   id: string
   exerciseId: string

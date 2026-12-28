@@ -9,6 +9,8 @@ type Props = {
   label?: string
   /** 0 = inicio, 1 = final, 'loop' = se alternan solas. */
   pose?: Pose | 'loop'
+  /** En listas largas: se baja hasta que esta por verse. */
+  lazy?: boolean
   className?: string
 }
 
@@ -19,7 +21,7 @@ const artUrl = (art: string, pose: Pose) =>
  * Dibujo de un ejercicio: dos posturas (inicio y final) que se alternan.
  * La segunda va encima de la primera y aparece y desaparece.
  */
-export function ExerciseArt({ art, label, pose = 'loop', className }: Props) {
+export function ExerciseArt({ art, label, pose = 'loop', lazy, className }: Props) {
   const image = 'absolute inset-0 size-full'
   return (
     <span
@@ -28,7 +30,7 @@ export function ExerciseArt({ art, label, pose = 'loop', className }: Props) {
       aria-hidden={label ? undefined : true}
       className={cn('relative block aspect-square overflow-hidden rounded-control bg-canvas', className)}
     >
-      <img src={artUrl(art, pose === 1 ? 1 : 0)} alt="" draggable={false} className={image} />
+      <img src={artUrl(art, pose === 1 ? 1 : 0)} alt="" loading={lazy ? 'lazy' : undefined} draggable={false} className={image} />
       {pose === 'loop' && (
         <img src={artUrl(art, 1)} alt="" draggable={false} className={cn(image, 'opacity-0 animate-pose')} />
       )}

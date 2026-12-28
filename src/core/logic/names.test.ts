@@ -1,19 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   cleanExerciseName,
-  findExerciseByName,
   normalizeExerciseName,
   planExerciseMerge,
-  suggestExercises,
-  type NamedExercise,
 } from './names'
-
-const ex = (id: string, name: string, extra: Partial<NamedExercise> = {}): NamedExercise => ({
-  id,
-  name,
-  normalizedName: normalizeExerciseName(name),
-  ...extra,
-})
 
 describe('normalizeExerciseName', () => {
   it('ignora mayusculas, acentos y espacios de más', () => {
@@ -36,49 +26,6 @@ describe('normalizeExerciseName', () => {
 describe('cleanExerciseName', () => {
   it('conserva acentos y mayusculas, pero quita espacios sobrantes', () => {
     expect(cleanExerciseName('  Press   Banca ')).toBe('Press Banca')
-  })
-})
-
-describe('findExerciseByName', () => {
-  const catalog = [ex('1', 'Press Banca'), ex('2', 'Sentadilla'), ex('3', 'Remo', { deleted: true })]
-
-  it('encuentra aunque se escriba distinto', () => {
-    expect(findExerciseByName(catalog, 'press bánca')?.id).toBe('1')
-    expect(findExerciseByName(catalog, '  SENTADILLA  ')?.id).toBe('2')
-  })
-
-  it('no encuentra los borrados', () => {
-    expect(findExerciseByName(catalog, 'Remo')).toBeUndefined()
-  })
-
-  it('no encuentra nada con texto vacío', () => {
-    expect(findExerciseByName(catalog, '  ')).toBeUndefined()
-  })
-})
-
-describe('suggestExercises', () => {
-  const catalog = [
-    ex('1', 'Press Banca'),
-    ex('2', 'Press Militar'),
-    ex('3', 'Sentadilla'),
-    ex('4', 'Press Inclinado', { archived: true }),
-  ]
-
-  it('pone primero los que empiezan igual', () => {
-    const result = suggestExercises(catalog, 'press')
-    expect(result.map((item) => item.id)).toEqual(['1', '2'])
-  })
-
-  it('también encuentra por una parte del nombre', () => {
-    expect(suggestExercises(catalog, 'banca').map((item) => item.id)).toEqual(['1'])
-  })
-
-  it('no sugiere archivados', () => {
-    expect(suggestExercises(catalog, 'inclinado')).toEqual([])
-  })
-
-  it('sin texto devuelve el catálogo disponible', () => {
-    expect(suggestExercises(catalog, '').map((item) => item.id)).toEqual(['1', '2', '3'])
   })
 })
 

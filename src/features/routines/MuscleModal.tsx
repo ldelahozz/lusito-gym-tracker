@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Button } from '@/core/ui/Button'
 import { Modal } from '@/core/ui/Modal'
 import { cn } from '@/core/ui/cn'
+import { displayName } from '@/core/logic/exerciseArt'
 import { MUSCLES, MUSCLE_LABELS, musclesOf, type Muscle, type MuscleMap } from '@/core/logic/muscles'
 import type { Exercise } from '@/core/model/types'
 
@@ -53,7 +54,7 @@ export function MuscleModal({
       open
       onClose={onClose}
       title="Músculos que trabaja"
-      description={exercise.name}
+      description={displayName(exercise)}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>

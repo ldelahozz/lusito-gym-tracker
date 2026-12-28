@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { EXERCISE_ART_KEYS } from './exerciseArt'
+import { EXERCISE_ART_KEYS, KNOWN_NAMES } from './exerciseArt'
 import { muscleText, musclesOf, weeklyMuscleSets } from './muscles'
-import source from './exerciseArt.ts?raw'
 
 const monday = new Date(2026, 11, 21, 10).getTime()
 const DAY = 86_400_000
@@ -15,9 +14,8 @@ const exercises = {
 
 describe('musclesOf', () => {
   it('todos los ejercicios con dibujo tienen músculo', () => {
-    const names = [...source.matchAll(/^ {2}'([^']+)': '/gm)].map((match) => match[1])
-    expect(names.length).toBeGreaterThanOrEqual(EXERCISE_ART_KEYS.length)
-    expect(names.filter((name) => !musclesOf({ name }))).toEqual([])
+    expect(KNOWN_NAMES.length).toBeGreaterThanOrEqual(EXERCISE_ART_KEYS.length * 2 - 2)
+    expect(KNOWN_NAMES.filter((name) => !musclesOf({ name }))).toEqual([])
   })
   it('manda lo que eligió la persona, y sin dato no adivina', () => {
     expect(musclesOf({ name: 'Lat Pulldown', muscles: { main: ['pecho'], also: [] } })?.main).toEqual(['pecho'])

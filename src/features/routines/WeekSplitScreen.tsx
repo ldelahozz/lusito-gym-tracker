@@ -44,7 +44,7 @@ export function WeekSplitScreen() {
 
   return (
     <Screen
-      title="Split semanal"
+      title="Mi semana"
       description="Asigna una rutina a cada día. Los días sin rutina son descanso."
       actions={
         <Button variant="ghost" onClick={() => navigate('/rutinas')}>

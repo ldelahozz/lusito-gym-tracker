@@ -57,6 +57,13 @@ PC para armar rutinas y ver progreso. Funciona sin internet y se sincroniza sola
   los muestra `src/core/ui/ExerciseArt.tsx` y, en Entrenar, `ExerciseGuideButton.tsx`. Para agregar
   uno: las dos imágenes y una línea en ese archivo. Hechos con Gemini: chat nuevo por ejercicio,
   un dibujo ya hecho como referencia de estilo, y la postura final editando la primera.
+- Nombres en español: `ART_NAMES` en `exerciseArt.ts`. Lo guardado no se reescribe: todo lo que se
+  muestre pasa por `displayName()` / `exerciseName()`, nunca por `exercise.name`. Lo que la persona
+  renombra lleva `ownName` y se respeta. Un dibujo nuevo necesita su nombre y su músculo (hay pruebas).
+- Elegir ejercicio (`ExercisePicker.tsx`, `exerciseLibrary.ts`): por dibujo y sin escribir. El orden se
+  fija al abrir (nada se mueve bajo el dedo) y no se ofrece como nuevo un dibujo que ya existe en el
+  catálogo, porque partiría el historial.
+- Rutina: una sola meta para todas las series (`TargetEditor.tsx`); distinta por serie es opcional.
 - Músculos de cada ejercicio: `src/core/logic/muscles.ts`, por la clave del dibujo; `Exercise.muscles`
   es lo que la persona corrige en el catálogo y manda. Las 10 series son referencia suave: no pintar
   como falla a quien no llega.

@@ -281,7 +281,7 @@ export function TrainScreen() {
                 type="button"
                 onClick={() => navigate('/rutinas/split')}
                 className="flex flex-col gap-3 text-left transition-opacity duration-150 active:opacity-70"
-                aria-label="Tu semana. Tocar para cambiar el split semanal"
+                aria-label="Tu semana. Tocar para cambiar qué toca cada día"
               >
                 <span className="flex items-baseline justify-between gap-2 px-1">
                   <span className="section-label">
@@ -326,7 +326,7 @@ export function TrainScreen() {
             >
               <IconTile icon={CalendarDays} tone="violeta" />
               <span className="flex-1 min-w-0">
-                <span className="block text-body font-semibold">Arma tu split semanal</span>
+                <span className="block text-body font-semibold">Arma tu semana</span>
                 <span className="block text-sm text-muted">
                   Asigna una rutina a cada día y aquí verás cuál toca hoy.
                 </span>

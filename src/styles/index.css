@@ -9,6 +9,7 @@
   --color-canvas: #0b0f1e;
   --color-surface: #121831;
   --color-elevated: #1c2444;
+  --color-sheet: #161d38;
   --color-line: #2a3459;
 
   /* Jerarquia del texto: lo importante claro y firme; lo de apoyo, mas suave. */
@@ -260,7 +261,7 @@
 
   /* Hoja que sube desde abajo (ventanas): flota, asi que si lleva sombra. */
   .surface-sheet {
-    background-color: #161d38;
+    background-color: var(--color-sheet);
     border: 1px solid rgb(140 165 245 / 0.16);
     box-shadow: 0 -20px 50px -24px rgb(3 6 18 / 0.9);
   }

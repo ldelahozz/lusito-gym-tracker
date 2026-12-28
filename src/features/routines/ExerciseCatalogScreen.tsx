@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Archive, ArchiveRestore, ArrowLeft, ChevronRight, Dumbbell, Merge, Pencil, Trash } from 'lucide-react'
-import { exerciseArt } from '@/core/logic/exerciseArt'
+import { displayName, exerciseArt } from '@/core/logic/exerciseArt'
+import { findByAnyName } from '@/core/logic/exerciseLibrary'
 import { Button } from '@/core/ui/Button'
 import { Card } from '@/core/ui/Card'
 import { ConfirmDialog } from '@/core/ui/ConfirmDialog'
@@ -13,7 +14,7 @@ import { Input } from '@/core/ui/Input'
 import { Modal } from '@/core/ui/Modal'
 import { Screen } from '@/core/ui/Screen'
 import { useToast } from '@/core/ui/toast-context'
-import { cleanExerciseName, findExerciseByName, normalizeExerciseName, planExerciseMerge } from '@/core/logic/names'
+import { cleanExerciseName, normalizeExerciseName, planExerciseMerge } from '@/core/logic/names'
 import { muscleText, musclesOf } from '@/core/logic/muscles'
 import type { Exercise } from '@/core/model/types'
 import type { CollectionName } from '@/core/sync/collections'
@@ -55,7 +56,11 @@ export function ExerciseCatalogScreen() {
     if (!renaming) return
     const clean = cleanExerciseName(renameText)
     if (!clean) return
-    const duplicate = findExerciseByName(
+    if (clean === displayName(renaming)) {
+      setRenaming(null)
+      return
+    }
+    const duplicate = findByAnyName(
       listExercises(state, true).filter((exercise) => exercise.id !== renaming.id),
       clean,
     )
@@ -63,7 +68,7 @@ export function ExerciseCatalogScreen() {
       showToast('Ya existe un ejercicio con ese nombre. Usa Fusionar.')
       return
     }
-    save('exercises', { ...renaming, name: clean, normalizedName: normalizeExerciseName(clean) })
+    save('exercises', { ...renaming, name: clean, normalizedName: normalizeExerciseName(clean), ownName: true })
     setRenaming(null)
     showToast('Nombre actualizado en todo el historial')
   }
@@ -115,11 +120,11 @@ export function ExerciseCatalogScreen() {
     showToast('Ejercicio eliminado')
   }
 
-  const targetName = mergeTargetId ? state.exercises[mergeTargetId]?.name : ''
+  const targetName = mergeTargetId && state.exercises[mergeTargetId] ? displayName(state.exercises[mergeTargetId]) : ''
 
   return (
     <Screen
-      title="Ejercicios"
+      title="Mis ejercicios"
       description="Tu catálogo. Renombrar cambia el nombre en todo el historial; fusionar junta dos historiales en uno."
       actions={
         <Button variant="ghost" onClick={() => navigate('/rutinas')}>
@@ -142,12 +147,14 @@ export function ExerciseCatalogScreen() {
             const hasHistory = exerciseHasHistory(state, exercise.id)
             const art = exerciseArt(exercise.name)
             const muscles = musclesOf(exercise)
+            const name = displayName(exercise)
             return (
               <Card key={exercise.id} className="p-3 flex items-center gap-3">
                 {art && <ExerciseArt art={art} pose={0} className="w-20 shrink-0 border border-line" />}
                 <div className="flex-1 min-w-0 flex flex-col gap-2">
                   <div className="min-w-0">
-                    <p className="text-body font-medium truncate">{exercise.name}</p>
+                    <p className="text-body font-medium break-words">{name}</p>
+                    {name !== exercise.name && <p className="text-sm text-muted">{exercise.name}</p>}
                     <p className="text-sm text-muted">
                       {routines === 0 ? 'En ninguna rutina' : `En ${routines} ${routines === 1 ? 'rutina' : 'rutinas'}`}
                       {sets > 0 ? ` · ${sets} series registradas` : ''}
@@ -157,7 +164,7 @@ export function ExerciseCatalogScreen() {
                   <button
                     type="button"
                     onClick={() => setChoosing(exercise)}
-                    aria-label={`Músculos de ${exercise.name}: ${muscles ? muscleText(muscles) : 'sin elegir'}`}
+                    aria-label={`Músculos de ${name}: ${muscles ? muscleText(muscles) : 'sin elegir'}`}
                     className="surface-key flex min-h-11 items-center gap-2 rounded-control px-3 py-1.5 text-left text-sm"
                   >
                     <span className="min-w-0 flex-1">{muscles ? muscleText(muscles) : 'Elegir músculo'}</span>
@@ -169,7 +176,7 @@ export function ExerciseCatalogScreen() {
                       label="Renombrar"
                       onClick={() => {
                         setRenaming(exercise)
-                        setRenameText(exercise.name)
+                        setRenameText(name)
                       }}
                     />
                     <IconButton
@@ -249,7 +256,7 @@ export function ExerciseCatalogScreen() {
         open={merging !== null}
         onClose={() => setMerging(null)}
         title="Fusionar ejercicios"
-        description={`Elige con cuál se junta "${merging?.name ?? ''}". Todo su historial pasará al que elijas.`}
+        description={`Elige con cuál se junta "${merging ? displayName(merging) : ''}". Todo su historial pasará al que elijas.`}
         footer={
           <>
             <Button variant="ghost" onClick={() => setMerging(null)}>
@@ -273,13 +280,13 @@ export function ExerciseCatalogScreen() {
                   : 'flex items-center h-12 px-3 rounded-control text-left text-body hover:bg-surface'
               }
             >
-              <span className="truncate">{candidate.name}</span>
+              <span className="truncate">{displayName(candidate)}</span>
             </button>
           ))}
         </div>
         {mergeTargetId && (
           <p className="note-text">
-            &laquo;{merging?.name}&raquo; desaparecerá del catálogo y sus series quedarán registradas
+            &laquo;{merging && displayName(merging)}&raquo; desaparecerá del catálogo y sus series quedarán registradas
             en &laquo;{targetName}&raquo;.
           </p>
         )}
@@ -288,7 +295,7 @@ export function ExerciseCatalogScreen() {
       <ConfirmDialog
         open={pendingDelete !== null}
         title="Eliminar ejercicio"
-        description={`Se elimina "${pendingDelete?.name ?? ''}" del catálogo. No tiene series registradas, así que no pierdes historial.`}
+        description={`Se elimina "${pendingDelete ? displayName(pendingDelete) : ''}" del catálogo. No tiene series registradas, así que no pierdes historial.`}
         confirmLabel="Eliminar"
         onCancel={() => setPendingDelete(null)}
         onConfirm={confirmDelete}

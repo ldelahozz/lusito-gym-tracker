@@ -81,7 +81,7 @@ export const HELP = {
     body: [
       'Cuántas series de trabajo llevó cada músculo en la semana. El que más trabaja en el ejercicio cuenta una serie y los que ayudan, media. Por ejemplo, un jalón cuenta 1 para la espalda y 0.5 para el bíceps.',
       'Para ganar músculo, 10 o más series a la semana dieron más resultado, y cada serie extra suma un poco menos que la anterior. Con menos también se avanza.',
-      'Si un ejercicio está mal clasificado, cámbialo en Rutinas, en tu catálogo de ejercicios.',
+      'Si un ejercicio está mal clasificado, cámbialo en Rutinas, en Mis ejercicios.',
     ],
     source: 'ACSM, 2026; Pelland y cols., 2026',
   },

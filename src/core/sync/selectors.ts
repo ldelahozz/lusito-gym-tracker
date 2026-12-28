@@ -3,6 +3,7 @@
  * Todas ignoran lo borrado y devuelven las listas ya ordenadas.
  */
 import { normalizeRoutineExercise, type Exercise, type LegacyRoutineExercise, type Routine, type RoutineExercise } from '@/core/model/types'
+import { displayName } from '@/core/logic/exerciseArt'
 import type { DataState } from './data-context'
 
 function visible<T extends { deleted: boolean }>(table: Record<string, T>): T[] {
@@ -25,7 +26,7 @@ export function listRoutineExercises(state: DataState, routineId: string): Routi
 export function listExercises(state: DataState, includeArchived = false): Exercise[] {
   return visible(state.exercises)
     .filter((exercise) => includeArchived || !exercise.archived)
-    .sort((a, b) => a.name.localeCompare(b.name, 'es'))
+    .sort((a, b) => displayName(a).localeCompare(displayName(b), 'es'))
 }
 
 export function getExercise(state: DataState, id: string): Exercise | undefined {
@@ -34,7 +35,8 @@ export function getExercise(state: DataState, id: string): Exercise | undefined 
 }
 
 export function exerciseName(state: DataState, id: string): string {
-  return getExercise(state, id)?.name ?? 'Ejercicio borrado'
+  const exercise = getExercise(state, id)
+  return exercise ? displayName(exercise) : 'Ejercicio borrado'
 }
 
 /** Cuantas rutinas usan un ejercicio (sin contar las borradas). */

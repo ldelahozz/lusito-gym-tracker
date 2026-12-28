@@ -372,7 +372,7 @@ export function ActiveSession({
         title="Cambiar solo por hoy"
         description={`¿Qué harás en lugar de ${flow.exerciseName}? Se queda con sus series, rangos y descansos. Tu rutina no cambia.`}
       >
-        <ExercisePicker onPick={(exerciseId, name) => flow.swapExercise(exerciseId, name)} placeholder="Busca o escribe el ejercicio" />
+        <ExercisePicker onPick={(exerciseId, name) => flow.swapExercise(exerciseId, name)} similarTo={flow.exerciseId} />
       </Modal>
 
       <ConfirmDialog

@@ -16,22 +16,23 @@ import {
 } from 'lucide-react'
 import { ActionSheet } from '@/core/ui/ActionSheet'
 import { Button } from '@/core/ui/Button'
-import { Card } from '@/core/ui/Card'
 import { ConfirmDialog } from '@/core/ui/ConfirmDialog'
 import { EmptyState } from '@/core/ui/EmptyState'
-import { IconTile } from '@/core/ui/IconTile'
+import { ExerciseArt } from '@/core/ui/ExerciseArt'
+import { cn } from '@/core/ui/cn'
 import { RoutineBadge } from '@/core/ui/RoutineBadge'
 import { IconButton } from '@/core/ui/IconButton'
 import { Screen } from '@/core/ui/Screen'
 import { useToast } from '@/core/ui/toast-context'
 import { WEEKDAYS_SHORT, daysUsing, removeRoutineFromSplit } from '@/core/logic/weekPlan'
-import { nextTone, type RoutineTone } from '@/core/logic/tones'
+import { exerciseArt } from '@/core/logic/exerciseArt'
+import { nextTone } from '@/core/logic/tones'
 import { useRoutineTones } from '@/core/useRoutineTones'
 import { newId } from '@/core/model/ids'
 import type { Routine } from '@/core/model/types'
 import { useData } from '@/core/sync/data-context'
-import { listRoutineExercises, listRoutines, nextOrder } from '@/core/sync/selectors'
-import { buildReorder, buildRoutineCopy, routineHasHistory } from './routine-actions'
+import { exerciseName, listRoutineExercises, listRoutines, nextOrder } from '@/core/sync/selectors'
+import { NEW_ROUTINE_NAME, buildReorder, buildRoutineCopy, routineHasHistory } from './routine-actions'
 
 export function RoutinesScreen() {
   const { state, settings, save, saveMany, remove } = useData()
@@ -52,7 +53,7 @@ export function RoutinesScreen() {
     const id = newId()
     save('routines', {
       id,
-      name: 'Rutina nueva',
+      name: NEW_ROUTINE_NAME,
       order: nextOrder(listRoutines(state, true)),
       archived: false,
       tone: nextTone(Object.values(state.routines)),
@@ -95,39 +96,21 @@ export function RoutinesScreen() {
 
   const menuIndex = menuFor ? routines.findIndex((routine) => routine.id === menuFor.id) : -1
 
-  /** Accesos a lo que se configura aparte de las rutinas. */
-  const shortcut = (to: string, Icon: typeof CalendarDays, tone: RoutineTone, title: string, hint: string) => (
-    <button
-      type="button"
-      onClick={() => navigate(to)}
-      data-tone={tone}
-      className="surface-tint flex flex-col items-start gap-3 p-4 rounded-card text-left sm:flex-row sm:items-center transition-transform duration-150 active:scale-[0.98] hover:border-accent-dim"
-    >
-      <IconTile icon={Icon} tone={tone} />
-      <span className="min-w-0">
-        <span className="block font-display text-body font-bold">{title}</span>
+  /** Lo que se configura aparte de las rutinas: un renglon cada cosa. */
+  const shortcut = (to: string, Icon: typeof CalendarDays, title: string, hint: string) => (
+    <button type="button" onClick={() => navigate(to)} className="flex w-full items-center gap-3 py-3 text-left active:opacity-70">
+      <Icon size={20} strokeWidth={1.75} className="mx-3 shrink-0 text-soft" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-body font-semibold">{title}</span>
         <span className="block text-sm text-muted">{hint}</span>
       </span>
+      <ChevronRight size={18} className="shrink-0 text-muted" />
     </button>
   )
 
   return (
     <Screen title="Rutinas" description="Arma tus rutinas aquí. Se sincronizan solas con el celular.">
-      <div className="grid grid-cols-2 gap-2.5 mb-6">
-        {shortcut('/rutinas/split', CalendarDays, 'violeta', 'Split semanal', 'Qué va cada día')}
-        {shortcut('/rutinas/ejercicios', Dumbbell, 'cielo', 'Ejercicios', 'Tu catálogo')}
-      </div>
-
-      <div className="flex items-center justify-between gap-3 mb-3 px-1">
-        <h2 className="section-label">
-          {showArchived ? 'Todas tus rutinas' : 'Tus rutinas'}
-        </h2>
-        <Button variant="primary" size="sm" onClick={createRoutine}>
-          <Plus size={16} />
-          Nueva rutina
-        </Button>
-      </div>
-
+      <div className="mx-auto w-full max-w-2xl">
       {routines.length === 0 ? (
         <EmptyState
           icon={ListChecks}
@@ -135,40 +118,56 @@ export function RoutinesScreen() {
           description="Crea una rutina, ponle nombre y agrégale los ejercicios que haces."
         />
       ) : (
-        <Card className="flex flex-col divide-y divide-line/60 overflow-hidden">
+        <ul className="flex flex-col divide-y divide-line/50">
           {routines.map((routine) => {
-            const exerciseCount = listRoutineExercises(state, routine.id).length
+            const names = listRoutineExercises(state, routine.id).map((link) => exerciseName(state, link.exerciseId))
+            const arts = names.map(exerciseArt).filter((art) => art !== null)
             const days = daysUsing(settings.weeklySplit, routine.id).map((day) => WEEKDAYS_SHORT[day])
             return (
-              <div key={routine.id} className="flex items-center gap-1 pr-1.5">
+              <li key={routine.id} className={cn('flex items-start gap-1 py-3.5', routine.archived && 'opacity-60')}>
                 <button
                   type="button"
                   onClick={() => navigate(`/rutinas/${routine.id}`)}
-                  className="flex-1 min-w-0 flex items-center gap-3 py-3 pl-3 pr-1 text-left transition-colors duration-150 active:bg-accent/8"
+                  className="flex min-w-0 flex-1 items-start gap-3 text-left active:opacity-70"
                 >
-                  <RoutineBadge name={routine.name} tone={toneOf(routine.id)} className={routine.archived ? 'opacity-50' : undefined} />
+                  <RoutineBadge name={routine.name} tone={toneOf(routine.id)} />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-body font-semibold truncate">{routine.name}</span>
-                    <span className="block text-sm text-muted truncate">
-                      {exerciseCount === 0
-                        ? 'Sin ejercicios'
-                        : `${exerciseCount} ${exerciseCount === 1 ? 'ejercicio' : 'ejercicios'}`}
-                      {days.length > 0 && ` · ${days.join(', ')}`}
-                      {routine.archived ? ' · Archivada' : ''}
+                    <span className="block text-body font-semibold break-words">{routine.name}</span>
+                    <span className="block text-sm text-muted">
+                      {names.length === 0 ? 'Sin ejercicios' : `${names.length} ${names.length === 1 ? 'ejercicio' : 'ejercicios'}`}
+                      {days.length > 0 && `, ${days.join(', ')}`}
+                      {routine.archived && ', archivada'}
                     </span>
+                    {arts.length > 0 && (
+                      <span className="mt-2 flex h-14 flex-wrap gap-1.5 overflow-hidden">
+                        {arts.map((art, index) => (
+                          <ExerciseArt key={`${art}-${index}`} art={art} pose={0} lazy className="size-14 shrink-0" />
+                        ))}
+                      </span>
+                    )}
                   </span>
-                  <ChevronRight size={18} className="text-muted shrink-0" />
                 </button>
                 <IconButton
                   icon={MoreHorizontal}
                   label={`Opciones de ${routine.name}`}
+                  className="-mr-2"
                   onClick={() => setMenuFor(routine)}
                 />
-              </div>
+              </li>
             )
           })}
-        </Card>
+        </ul>
       )}
+
+      <Button variant="solid" size="lg" block className="mt-4" onClick={createRoutine}>
+        <Plus size={20} />
+        Nueva rutina
+      </Button>
+
+      <div className="mt-6 flex flex-col divide-y divide-line/50 border-t border-line/50">
+        {shortcut('/rutinas/split', CalendarDays, 'Mi semana', 'Qué rutina toca cada día')}
+        {shortcut('/rutinas/ejercicios', Dumbbell, 'Mis ejercicios', 'Cambiar nombres, músculos y más')}
+      </div>
 
       {archivedCount > 0 && (
         <div className="mt-6 flex justify-center">
@@ -177,6 +176,8 @@ export function RoutinesScreen() {
           </Button>
         </div>
       )}
+
+      </div>
 
       <ActionSheet
         open={menuFor !== null}
