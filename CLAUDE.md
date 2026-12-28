@@ -64,6 +64,7 @@ PC para armar rutinas y ver progreso. Funciona sin internet y se sincroniza sola
   fija al abrir (nada se mueve bajo el dedo) y no se ofrece como nuevo un dibujo que ya existe en el
   catálogo, porque partiría el historial.
 - Rutina: una sola meta para todas las series (`TargetEditor.tsx`); distinta por serie es opcional.
+  El descanso va con la ruedita siempre a la vista (la pidió Luis): no esconderla ni cambiarla por botones.
 - Músculos de cada ejercicio: `src/core/logic/muscles.ts`, por la clave del dibujo; `Exercise.muscles`
   es lo que la persona corrige en el catálogo y manda. Las 10 series son referencia suave: no pintar
   como falla a quien no llega.

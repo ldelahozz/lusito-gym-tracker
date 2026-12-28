@@ -1,12 +1,10 @@
 import { useState, type ReactNode } from 'react'
-import { ChevronDown, Trash } from 'lucide-react'
+import { Trash } from 'lucide-react'
 import { DurationWheel } from '@/core/ui/DurationWheel'
 import { IconButton } from '@/core/ui/IconButton'
 import { InfoTip } from '@/core/ui/InfoTip'
 import { NumberField } from '@/core/ui/NumberField'
-import { cn } from '@/core/ui/cn'
 import type { HelpKey } from '@/core/help'
-import { formatMinutesSeconds } from '@/core/logic/format'
 import { changeTarget, resizeSets, sameTarget } from '@/core/logic/plannedSets'
 import { defaultPlannedSet, type PlannedSet, type RoutineExercise } from '@/core/model/types'
 
@@ -61,24 +59,15 @@ function Rir({ set, name, onChange }: { set: PlannedSet; name: string; onChange:
   )
 }
 
-/** El descanso se ve como un renglon; la rueda aparece solo al tocarlo. */
+/** El descanso, con su ruedita siempre a la vista: se arrastra y ya. */
 function Rest({ label, help, value, onChange }: { label: string; help?: HelpKey; value: number; onChange: (seconds: number) => void }) {
-  const [open, setOpen] = useState(false)
   return (
-    <div className="flex flex-col gap-2">
-      <Setting label={label} help={help}>
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-label={`${label}: ${formatMinutesSeconds(value)}. Cambiar`}
-          onClick={() => setOpen(!open)}
-          className={cn(FIELD, 'surface-well flex h-14 items-center justify-center gap-2 rounded-control text-lg font-semibold tabular-nums')}
-        >
-          {formatMinutesSeconds(value)}
-          <ChevronDown size={16} className={cn('text-muted transition-transform duration-200', open && 'rotate-180')} />
-        </button>
-      </Setting>
-      {open && <DurationWheel value={value} onChange={onChange} ariaLabel={label} />}
+    <div className="flex flex-col gap-1.5">
+      <span className="flex items-center gap-2 text-body">
+        {label}
+        {help && <InfoTip topic={help} />}
+      </span>
+      <DurationWheel value={value} onChange={onChange} ariaLabel={label} />
     </div>
   )
 }
