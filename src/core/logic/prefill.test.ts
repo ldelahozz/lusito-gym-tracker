@@ -105,6 +105,17 @@ describe('prefillFor', () => {
     })
   })
 
+  it('el cambio de peso de hoy pasa a la serie siguiente', () => {
+    const today = [set('hoy', 'work', 0, 62.5, 8)]
+    expect(prefillFor({ previousSets: previous, currentSets: today, type: 'work', setIndex: 1 }).weightKg).toBe(62.5)
+  })
+
+  it('respeta los pesos distintos en cada serie', () => {
+    const pyramid = [set('s2', 'work', 0, 60, 10), set('s2', 'work', 1, 70, 8)]
+    const today = [set('hoy', 'work', 0, 65, 10)]
+    expect(prefillFor({ previousSets: pyramid, currentSets: today, type: 'work', setIndex: 1 }).weightKg).toBe(75)
+  })
+
   it('sin historial previo, repite lo ya hecho hoy', () => {
     const today = [set('hoy', 'work', 0, 72.5, 6, 1)]
     expect(prefillFor({ previousSets: [], currentSets: today, type: 'work', setIndex: 1 })).toEqual({

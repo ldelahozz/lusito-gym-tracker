@@ -4,6 +4,7 @@ import { AppMark } from './AppMark'
 import { ChromeContext } from './chrome-context'
 import { NAV_ITEMS } from './nav'
 import { SyncIndicator } from './SyncIndicator'
+import { SyncProblemBanner } from './SyncProblemBanner'
 import { cn } from '@/core/ui/cn'
 import { applyPendingUpdate } from '@/core/appUpdate'
 import { UpdateBanner } from './UpdateBanner'
@@ -137,14 +138,18 @@ export function AppShell() {
 
         <div className="flex-1 flex flex-col min-w-0">
           {!hideHeader && (
-            <header className="md:hidden sticky top-0 z-10 flex items-center justify-between gap-3 h-14 px-4 border-b border-line/60 surface-glass pt-safe">
-              <h1 className="text-[22px] font-bold tracking-tight truncate">{title}</h1>
-              <SyncIndicator />
+            <header className="md:hidden sticky top-0 z-10 border-b border-line/60 surface-glass pt-safe">
+              {/* El alto va adentro: afuera se suma la barra de la hora del iPhone. */}
+              <div className="flex items-center justify-between gap-3 h-14 px-4">
+                <h1 className="text-[22px] font-bold tracking-tight truncate">{title}</h1>
+                <SyncIndicator />
+              </div>
             </header>
           )}
 
-          <main className={cn('flex-1 min-w-0 overflow-x-clip md:pb-0', hideNav ? 'pb-0' : 'pb-20')}>
+          <main className={cn('flex-1 min-w-0 overflow-x-clip md:pb-0', hideNav ? 'pb-0' : 'pb-[calc(5rem+env(safe-area-inset-bottom))]')}>
             {!hideHeader && <UpdateBanner />}
+            {!hideHeader && <SyncProblemBanner />}
             {/* Cada pantalla entra deslizandose un poco: se nota de donde vienes y a donde vas. */}
             <div key={motion.key} className="animate-screen-in" style={{ '--dir': motion.dir } as React.CSSProperties}>
               <Outlet />

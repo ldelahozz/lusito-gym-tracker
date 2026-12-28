@@ -9,7 +9,11 @@ export type AuthValue = {
   error: string | null
   signingIn: boolean
   signIn: () => Promise<void>
-  signOut: () => Promise<void>
+  /**
+   * Cierra sesion y borra la copia de este dispositivo. Devuelve false, sin cerrar nada,
+   * si quedan datos sin subir; con force los descarta.
+   */
+  signOut: (force?: boolean) => Promise<boolean>
 }
 
 export const AuthContext = createContext<AuthValue | null>(null)

@@ -39,6 +39,8 @@ function write(key: string, value: unknown): void {
 export function loadRestTimer(): RestTimer | null {
   const timer = read<RestTimer>(REST_KEY)
   if (!timer || typeof timer.endAt !== 'number') return null
+  // Termino con la app cerrada: ya no hay nada que avisar.
+  if (timer.endAt <= Date.now()) return null
   return timer
 }
 

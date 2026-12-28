@@ -69,6 +69,12 @@ export function DataProvider({ uid, children }: { uid: string; children: ReactNo
   const [state, setState] = useState<DataState>(EMPTY_STATE)
   const [inFlight, setInFlight] = useState(0)
   const online = useOnlineStatus()
+  /** Guardados que la nube rechazo, por registro. Siguen aqui para reintentarlos. */
+  const [rejected, setRejected] = useState<ReadonlyMap<string, PendingWrite>>(new Map())
+  /** Alguna coleccion dejo de recibir cambios de la nube. */
+  const [listenFailed, setListenFailed] = useState(false)
+  /** Cambia para volver a conectar con la nube. */
+  const [attempt, setAttempt] = useState(0)
 
   /** Ultima version escrita desde este dispositivo, por si hay que defenderla. */
   const pendingWrites = useRef(new Map<string, PendingWrite>())
@@ -178,6 +184,7 @@ export function DataProvider({ uid, children }: { uid: string; children: ReactNo
           (snapshot) => handleSnapshot(name, snapshot, mode, maxSeen),
           (error) => {
             console.error(`Error al sincronizar ${name}:`, error)
+            setListenFailed(true)
             // Sin permiso o con error, igual se muestra lo que ya hay en el dispositivo.
             markLoaded(name)
           },
@@ -219,13 +226,35 @@ export function DataProvider({ uid, children }: { uid: string; children: ReactNo
       cancelled = true
       for (const unsubscribe of unsubscribes) unsubscribe()
     }
-  }, [uid, applyToTable])
+  }, [uid, applyToTable, attempt])
 
   /** Cuenta las escrituras que aun no confirma la nube, para el puntito de estado. */
-  const track = useCallback((write: Promise<unknown>, what: string) => {
+  const track = useCallback((write: Promise<unknown>, what: string, entries: PendingWrite[] = []) => {
+    const keyOf = (entry: PendingWrite) => `${entry.collection}/${entry.doc.id}`
     setInFlight((count) => count + 1)
     void write
-      .catch((error) => console.error(`No se pudo guardar ${what}:`, error))
+      .then(
+        () =>
+          setRejected((current) => {
+            if (!entries.some((entry) => current.has(keyOf(entry)))) return current
+            const next = new Map(current)
+            for (const entry of entries) next.delete(keyOf(entry))
+            return next
+          }),
+        (error) => {
+          console.error(`No se pudo guardar ${what}:`, error)
+          if (entries.length === 0) return
+          setRejected((current) => {
+            const next = new Map(current)
+            for (const entry of entries) {
+              // Si ya se guardo algo mas nuevo de ese registro, manda lo nuevo.
+              const known = next.get(keyOf(entry))
+              if (!known || known.doc.updatedAt <= entry.doc.updatedAt) next.set(keyOf(entry), entry)
+            }
+            return next
+          })
+        },
+      )
       .finally(() => setInFlight((count) => count - 1))
   }, [])
 
@@ -248,7 +277,9 @@ export function DataProvider({ uid, children }: { uid: string; children: ReactNo
       const stamped = stamp(input)
       pendingWrites.current.set(`${name}/${stamped.id}`, { collection: name, doc: stamped })
       applyToTable(name, [[stamped.id, withoutSyncMarks(stamped)]])
-      track(setDoc(doc(db, 'users', uid, name, stamped.id), stamped), `en ${name}`)
+      track(setDoc(doc(db, 'users', uid, name, stamped.id), stamped), `en ${name}`, [
+        { collection: name, doc: stamped },
+      ])
     },
     [stamp, uid, applyToTable, track],
   )
@@ -261,18 +292,20 @@ export function DataProvider({ uid, children }: { uid: string; children: ReactNo
       // Firestore admite hasta 500 escrituras por lote.
       for (let start = 0; start < docs.length; start += 450) {
         const batch = writeBatch(db)
+        const written: PendingWrite[] = []
         for (const entry of docs.slice(start, start + 450)) {
           const stamped = stamp(entry.doc)
           pendingWrites.current.set(`${entry.collection}/${stamped.id}`, {
             collection: entry.collection,
             doc: stamped,
           })
+          written.push({ collection: entry.collection, doc: stamped })
           batch.set(doc(db, 'users', uid, entry.collection, stamped.id), stamped)
           const list = byCollection.get(entry.collection) ?? []
           list.push([stamped.id, withoutSyncMarks(stamped)])
           byCollection.set(entry.collection, list)
         }
-        track(batch.commit(), 'el lote')
+        track(batch.commit(), 'el lote', written)
       }
       for (const [name, changes] of byCollection) applyToTable(name, changes)
     },
@@ -337,11 +370,22 @@ export function DataProvider({ uid, children }: { uid: string; children: ReactNo
     }
   }, [state.settings])
 
-  const status: SyncStatus = !online ? 'offline' : inFlight > 0 ? 'syncing' : 'synced'
+  const retrySync = useCallback(() => {
+    const again = [...rejected.values()]
+    setRejected(new Map())
+    saveMany(again.map(({ collection: name, doc: stamped }) => ({ collection: name, doc: stamped as unknown as NewDoc<CollectionName> })))
+    if (listenFailed) {
+      setListenFailed(false)
+      setAttempt((count) => count + 1)
+    }
+  }, [rejected, listenFailed, saveMany])
+
+  const problem = rejected.size > 0 || listenFailed
+  const status: SyncStatus = !online ? 'offline' : problem ? 'problem' : inFlight > 0 ? 'syncing' : 'synced'
 
   const value = useMemo<DataValue>(
-    () => ({ state, status, settings, save, saveMany, remove, destroy }),
-    [state, status, settings, save, saveMany, remove, destroy],
+    () => ({ state, status, retrySync, settings, save, saveMany, remove, destroy }),
+    [state, status, retrySync, settings, save, saveMany, remove, destroy],
   )
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>

@@ -1,6 +1,7 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import { closeWithBack } from '@/core/backStack'
 import { cn } from './cn'
 
 type Props = {
@@ -15,10 +16,18 @@ type Props = {
 
 /** Ventana emergente sobre superficie elevada. Nunca usa dialogos nativos claros. */
 export function Modal({ open, onClose, title, description, children, footer, className }: Props) {
+  const latestClose = useRef(onClose)
+  useEffect(() => {
+    latestClose.current = onClose
+  })
+
+  // En el celular, Atras cierra la ventana en lugar de salir de la pantalla.
+  useEffect(() => (open ? closeWithBack(() => latestClose.current()) : undefined), [open])
+
   useEffect(() => {
     if (!open) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape') latestClose.current()
     }
     document.addEventListener('keydown', onKeyDown)
     const previousOverflow = document.body.style.overflow
@@ -27,7 +36,7 @@ export function Modal({ open, onClose, title, description, children, footer, cla
       document.removeEventListener('keydown', onKeyDown)
       document.body.style.overflow = previousOverflow
     }
-  }, [open, onClose])
+  }, [open])
 
   if (!open) return null
 

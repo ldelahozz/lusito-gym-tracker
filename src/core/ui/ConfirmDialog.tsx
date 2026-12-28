@@ -9,6 +9,8 @@ type Props = {
   cancelLabel?: string
   onConfirm: () => void
   onCancel: () => void
+  /** Cerrar sin elegir (X, Atras o tocar fuera). Si falta, es lo mismo que cancelar. */
+  onDismiss?: () => void
 }
 
 export function ConfirmDialog({
@@ -19,11 +21,12 @@ export function ConfirmDialog({
   cancelLabel = 'Cancelar',
   onConfirm,
   onCancel,
+  onDismiss,
 }: Props) {
   return (
     <Modal
       open={open}
-      onClose={onCancel}
+      onClose={onDismiss ?? onCancel}
       title={title}
       description={description}
       footer={

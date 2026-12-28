@@ -33,6 +33,8 @@ type Props = {
   onChange: (draft: SetDraft) => void
   onComplete: () => void
   onDelete: () => void
+  /** Quitar esta serie sin registrar. Sin esto no se puede (es la unica). */
+  onRemove?: () => void
 }
 
 /** "+2.5 kg", "+1 rep", "Igual": lo que cambio frente a la vez pasada. */
@@ -70,6 +72,7 @@ export function SetRow({
   onChange,
   onComplete,
   onDelete,
+  onRemove,
 }: Props) {
   const isWork = type === 'work'
   /** Falta decir cuantas mas podias: no se rellena solo, porque casi nadie corrige lo ya marcado. */
@@ -233,14 +236,14 @@ export function SetRow({
         )}
       </Button>
 
-      {logged && (
+      {(logged || onRemove) && (
         <button
           type="button"
-          onClick={onDelete}
+          onClick={logged ? onDelete : onRemove}
           className="-my-1 inline-flex h-11 items-center gap-1.5 self-center px-3 text-sm text-soft"
         >
           <Trash size={15} />
-          Borrar esta serie
+          {logged ? 'Borrar esta serie' : 'Hoy no hago esta serie'}
         </button>
       )}
     </div>

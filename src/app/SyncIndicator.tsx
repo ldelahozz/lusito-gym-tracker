@@ -5,12 +5,14 @@ const LABELS = {
   synced: 'Sincronizado',
   syncing: 'Sincronizando',
   offline: 'Sin conexión',
+  problem: 'No se pudo guardar en la nube',
 } as const
 
 const DOT = {
   synced: 'bg-accent',
   syncing: 'bg-accent animate-pulse',
   offline: 'bg-muted/50',
+  problem: 'bg-orchid ring-4 ring-orchid-soft',
 } as const
 
 /**

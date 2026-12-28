@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { NotebookPen } from 'lucide-react'
 import { newId } from '@/core/model/ids'
 import { useData } from '@/core/sync/data-context'
@@ -36,14 +36,19 @@ export function PreviousNote({ sessionId, exerciseId }: Props) {
   )
 }
 
-/** Nota de hoy: siempre lista para escribir, se guarda sola al salir del campo. */
-export function NotesPanel({ sessionId, exerciseId }: Props) {
+/** Pausa al escribir tras la que la nota se guarda. */
+const SAVE_AFTER_MS = 700
+
+/** Nota de hoy: se guarda sola mientras escribes, y tambien si cambias de ejercicio a medias. */
+export function NotesPanel({ sessionId, exerciseId, onFocus }: Props & { onFocus?: () => void }) {
   const { state, save } = useData()
   const [text, setText] = useState('')
   const note = findSessionNote(state, sessionId, exerciseId)
 
   useEffect(() => {
-    setText(note?.text ?? '')
+    const saved = note?.text ?? ''
+    // Lo que se acaba de guardar es lo que estas escribiendo: no se toca el campo.
+    setText((current) => (current.trim() === saved ? current : saved))
   }, [note?.text, exerciseId])
 
   const commit = () => {
@@ -56,6 +61,25 @@ export function NotesPanel({ sessionId, exerciseId }: Props) {
     }
   }
 
+  // Siempre la version mas reciente, para guardar desde el reloj o al salir.
+  const latest = useRef(commit)
+  const timer = useRef<number | undefined>(undefined)
+  useEffect(() => {
+    latest.current = commit
+  })
+  useEffect(() => {
+    // Al deslizar a otro ejercicio el campo desaparece sin avisar: se guarda aqui.
+    const flush = () => {
+      window.clearTimeout(timer.current)
+      latest.current()
+    }
+    document.addEventListener('visibilitychange', flush)
+    return () => {
+      document.removeEventListener('visibilitychange', flush)
+      flush()
+    }
+  }, [])
+
   return (
     <label data-tone="orquidea" className="flex flex-col gap-2">
       <span className="section-label flex items-center gap-2 px-1">
@@ -64,7 +88,12 @@ export function NotesPanel({ sessionId, exerciseId }: Props) {
       </span>
       <textarea
         value={text}
-        onChange={(event) => setText(event.target.value)}
+        onFocus={onFocus}
+        onChange={(event) => {
+          setText(event.target.value)
+          window.clearTimeout(timer.current)
+          timer.current = window.setTimeout(() => latest.current(), SAVE_AFTER_MS)
+        }}
         onBlur={commit}
         rows={2}
         placeholder="Cómo se sintió, qué ajustar la próxima vez..."

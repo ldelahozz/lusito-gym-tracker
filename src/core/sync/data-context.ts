@@ -18,7 +18,7 @@ export type DataState = {
   settings: Table<CollectionTypes['settings']>
 }
 
-export type SyncStatus = 'synced' | 'syncing' | 'offline'
+export type SyncStatus = 'synced' | 'syncing' | 'offline' | 'problem'
 
 export type NewDoc<N extends CollectionName> = Omit<
   DocOf<N>,
@@ -30,6 +30,8 @@ export type NewDoc<N extends CollectionName> = Omit<
 export type DataValue = {
   state: DataState
   status: SyncStatus
+  /** Vuelve a intentar lo que la nube rechazo. */
+  retrySync: () => void
   /** Ajustes ya listos para usar (con los valores por defecto si aun no existen). */
   settings: Settings
   /** Guarda un documento completo. La pantalla se actualiza al instante, con o sin internet. */

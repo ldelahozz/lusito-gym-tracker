@@ -58,9 +58,44 @@ export function switchSetType<T extends IndexedSet>(sets: readonly T[], setId: s
   return [movedFinal, ...others]
 }
 
-/** Cuantas filas mostrar de cada tipo: las planeadas o las ya registradas, lo que sea mayor. */
-export function rowCount(planned: number, loggedCount: number): number {
-  return Math.max(0, Math.max(planned, loggedCount))
+/**
+ * Las filas de un tipo: cada serie registrada en su lugar y null donde falta.
+ * Ninguna serie registrada se queda sin fila: si dos traen la misma posicion
+ * (paso en dos dispositivos), la segunda va al siguiente lugar libre.
+ */
+export function slotsOf<T extends IndexedSet>(logs: readonly T[], planned: number): Array<T | null> {
+  const slots: Array<T | null> = Array.from({ length: Math.max(0, planned) }, () => null)
+  for (const log of [...logs].sort((a, b) => a.setIndex - b.setIndex || a.id.localeCompare(b.id))) {
+    let at = Math.max(0, log.setIndex)
+    while (slots[at]) at += 1
+    while (slots.length <= at) slots.push(null)
+    slots[at] = log
+  }
+  return slots
+}
+
+/** Lugar que se quita con el boton de menos: el ultimo sin registrar, o -1 si no hay. */
+export function lastPendingSlot(slots: ReadonlyArray<IndexedSet | null>): number {
+  for (let index = slots.length - 1; index >= 0; index -= 1) if (!slots[index]) return index
+  return -1
+}
+
+/** Series que se recorren un lugar al quitar una fila vacia. Solo devuelve las que cambian. */
+export function shiftAfterRemoval<T extends IndexedSet>(slots: ReadonlyArray<T | null>, removed: number): T[] {
+  const changed: T[] = []
+  slots.forEach((log, index) => {
+    if (log && index > removed) changed.push({ ...log, setIndex: index - 1 })
+  })
+  return changed
+}
+
+/**
+ * La serie que sigue. Con una serie de trabajo hecha, los calentamientos que
+ * falten ya no se piden: te los saltaste, y no hay que volver atras.
+ */
+export function nextRowKey(rows: ReadonlyArray<{ key: string; type: SetType; done: boolean }>): string | null {
+  const working = rows.some((row) => row.type === 'work' && row.done)
+  return rows.find((row) => !row.done && (row.type === 'work' || !working))?.key ?? null
 }
 
 /**

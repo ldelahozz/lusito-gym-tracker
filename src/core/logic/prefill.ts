@@ -91,7 +91,8 @@ export function equivalentPreviousSet<S extends PrefillSet>(
  * Valores con los que se prellena una fila.
  *
  * Orden de preferencia:
- *  1. La serie equivalente de la sesion anterior.
+ *  1. La serie equivalente de la sesion anterior, con el cambio de peso que ya
+ *     hiciste hoy: si subiste 2.5 kg en la primera, la segunda tambien los sube.
  *  2. La ultima serie del mismo tipo ya registrada hoy.
  *  3. El objetivo planeado en la rutina, si lo hay.
  *  4. Valores de arranque, solo la primerisima vez.
@@ -106,15 +107,19 @@ export function prefillFor<S extends PrefillSet>(params: {
 }): PrefillValues {
   const { previousSets, currentSets, type, setIndex, planned } = params
 
-  const equivalent = equivalentPreviousSet(previousSets, type, setIndex)
-  if (equivalent) {
-    return { weightKg: equivalent.weightKg, reps: equivalent.reps, rir: equivalent.rir }
-  }
-
   const todaySameType = currentSets
     .filter((set) => !set.deleted && set.type === type && set.setIndex < setIndex)
     .sort((a, b) => a.setIndex - b.setIndex)
   const lastToday = todaySameType[todaySameType.length - 1]
+
+  const equivalent = equivalentPreviousSet(previousSets, type, setIndex)
+  if (equivalent) {
+    const before = lastToday && equivalentPreviousSet(previousSets, type, lastToday.setIndex)
+    const change = lastToday && before ? lastToday.weightKg - before.weightKg : 0
+    const weightKg = Math.max(0, Math.round((equivalent.weightKg + change) * 100) / 100)
+    return { weightKg, reps: equivalent.reps, rir: equivalent.rir }
+  }
+
   if (lastToday) {
     return { weightKg: lastToday.weightKg, reps: lastToday.reps, rir: lastToday.rir }
   }

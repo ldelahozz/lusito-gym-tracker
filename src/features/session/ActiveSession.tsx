@@ -6,12 +6,10 @@ import {
   ChevronRight,
   Flag,
   ListChecks,
-  Minus,
   MoreHorizontal,
   PanelBottom,
   Pause,
   Play,
-  Plus,
   Repeat,
   SkipForward,
   Timer,
@@ -30,7 +28,7 @@ import { setTraining } from '@/core/appUpdate'
 import { useChrome } from '@/app/chrome-context'
 import { SyncIndicator } from '@/app/SyncIndicator'
 import { unlockAudio, notifyRestFinished, restFinishedFeedback, tapFeedback, vibrate } from '@/core/feedback'
-import { formatDate, formatDuration, formatRepRange, formatWeight } from '@/core/logic/format'
+import { formatDate, formatDateTime, formatDuration, formatRepRange, formatWeight } from '@/core/logic/format'
 import { equivalentPreviousSet, prefillFor, previousSessionSets } from '@/core/logic/prefill'
 import {
   adjustRest,
@@ -42,13 +40,29 @@ import {
 import { canFloat, closeFloating, isFloating, openFloating } from '@/core/floatingTimer'
 import { detectRecords, recordMessage, topRecord, type PrSet } from '@/core/logic/prs'
 import { setDoubt } from '@/core/logic/setCheck'
-import { renumberSets, rowCount, switchSetType, visibleRowKey } from '@/core/logic/setRows'
+import {
+  lastPendingSlot,
+  nextRowKey,
+  shiftAfterRemoval,
+  slotsOf,
+  switchSetType,
+  visibleRowKey,
+} from '@/core/logic/setRows'
 import { sessionOutcome, type SessionOutcome } from '@/core/logic/plainProgress'
 import { sessionsWithSets } from '@/core/logic/progress'
 import { finalSkipped, setSkipped, skippedLastTime, skippedOf } from '@/core/logic/skips'
 import { canSwap, effectiveLinks, setSwap, swapsOf } from '@/core/logic/swaps'
 import { suggestProgression } from '@/core/logic/suggest'
-import { endSession, isPaused, pauseSession, resumeSession, sessionElapsedMs } from '@/core/logic/sessionDuration'
+import {
+  continueForgotten,
+  endSession,
+  isForgotten,
+  isPaused,
+  lastSetAt,
+  pauseSession,
+  resumeSession,
+  sessionElapsedMs,
+} from '@/core/logic/sessionDuration'
 import { newId } from '@/core/model/ids'
 import type { Session, SetLog, SetType } from '@/core/model/types'
 import { useData } from '@/core/sync/data-context'
@@ -60,6 +74,7 @@ import { ExercisePicker } from '@/features/routines/ExercisePicker'
 import { ExerciseListSheet, type ExerciseStatus } from './ExerciseListSheet'
 import { NotesPanel, PreviousNote } from './NotesPanel'
 import { RestBar } from './RestBar'
+import { SetCounter } from './SetCounter'
 import { UndoStrip } from './UndoStrip'
 import { ExerciseGuideButton } from './ExerciseGuideButton'
 import { SetRow, type SetDraft, type SetValues } from './SetRow'
@@ -196,10 +211,12 @@ export function ActiveSession({
   const rows = useMemo<Row[]>(() => {
     if (!link) return []
     const build = (type: SetType): Row[] => {
-      const logs = currentSets.filter((log) => log.type === type).sort((a, b) => a.setIndex - b.setIndex)
-      const total = rowCount(type === 'warmup' ? planned.warmup : planned.work, logs.length)
-      return Array.from({ length: total }, (_, index) => {
-        const log = logs.find((item) => item.setIndex === index)
+      const slots = slotsOf(
+        currentSets.filter((log) => log.type === type),
+        type === 'warmup' ? planned.warmup : planned.work,
+      )
+      return slots.map((slot, index) => {
+        const log = slot ?? undefined
         const previous = equivalentPreviousSet(previousSets, type, index)
         const target = type === 'work' ? (link.workSets[index] ?? null) : null
         return {
@@ -241,7 +258,7 @@ export function ActiveSession({
     return ids
   }, [state.personalRecords])
 
-  const firstIncomplete = rows.find((row) => !row.log)?.key ?? null
+  const firstIncomplete = nextRowKey(rows.map((row) => ({ key: row.key, type: row.type, done: Boolean(row.log) })))
   const activeKey = openKey ?? firstIncomplete
   /**
    * Mientras descansas, el registro de la serie que sigue queda cerrado: asi la
@@ -489,6 +506,17 @@ export function ActiveSession({
 
     setDrafts((current) => {
       const next = { ...current }
+      // Con el peso sugerido ya aplicado, un cambio de peso tambien pasa a las que siguen.
+      const planned = row.type === 'work' && !row.log ? suggestedFor(row.index) : undefined
+      const change = planned ? draft.weightKg - planned.weightKg : 0
+      if (change !== 0) {
+        for (const later of rows) {
+          const key = `${currentExerciseId}:${later.key}`
+          if (later.type !== 'work' || later.log || later.index <= row.index || !next[key]) continue
+          if (next[key].weightKg !== suggestedFor(later.index)?.weightKg) continue
+          next[key] = { ...next[key], weightKg: Math.max(0, Math.round((next[key].weightKg + change) * 100) / 100) }
+        }
+      }
       delete next[`${currentExerciseId}:${row.key}`]
       return next
     })
@@ -503,13 +531,9 @@ export function ActiveSession({
     const log = state.setLogs[logId]
     if (!log || log.deleted) return
     cancelAdvance()
-    const remaining = sessionSets.filter(
-      (item) => item.exerciseId === log.exerciseId && item.type === log.type && item.id !== log.id,
-    )
+    // Las demas no se mueven: su lugar queda libre para corregirla.
     remove('setLogs', log)
     clearRecordsOf(log.id)
-    const changes = renumberSets(remaining)
-    if (changes.length > 0) saveMany(changes.map((doc) => ({ collection: 'setLogs' as const, doc })))
     if (restStartedBy.current === log.id) {
       restStartedBy.current = null
       setRestTimer(null)
@@ -527,20 +551,15 @@ export function ActiveSession({
   const deleteRow = (row: Row) => {
     if (!row.log) return
     cancelAdvance()
-    const remaining = currentSets.filter((log) => log.id !== row.log?.id)
     remove('setLogs', row.log)
     clearRecordsOf(row.log.id)
-    const changes = renumberSets(remaining)
-    if (changes.length > 0) {
-      saveMany(changes.map((doc) => ({ collection: 'setLogs' as const, doc })))
-    }
     setOpenKey(null)
-    // Borrar tambien se deshace: vuelve la misma serie, al final si su lugar ya se ocupo.
+    // Borrar tambien se deshace: vuelve la misma serie a su lugar, o al siguiente libre.
     const deleted = row.log
     showToast('Serie borrada', 'info', {
       label: 'Deshacer',
       onAction: () => {
-        const restored = { ...deleted, deleted: false, setIndex: remaining.filter((log) => log.type === deleted.type).length }
+        const restored = { ...deleted, deleted: false }
         save('setLogs', restored)
         checkRecords(restored)
       },
@@ -548,11 +567,20 @@ export function ActiveSession({
   }
 
   const switchType = (row: Row) => {
+    const other: SetType = row.type === 'warmup' ? 'work' : 'warmup'
     if (row.log) {
       const changes = switchSetType(currentSets, row.log.id)
       saveMany(changes.map((doc) => ({ collection: 'setLogs' as const, doc })))
+      // Se fue de este grupo: que no quede una fila vacia en su lugar.
+      const minimum = row.type === 'work' ? 1 : 0
+      setPlan((current) => ({
+        ...current,
+        rows: {
+          ...current.rows,
+          [currentExerciseId]: { ...planned, [row.type]: Math.max(minimum, planned[row.type] - 1) },
+        },
+      }))
     } else {
-      const other: SetType = row.type === 'warmup' ? 'work' : 'warmup'
       setPlan((current) => ({
         ...current,
         rows: {
@@ -568,14 +596,45 @@ export function ActiveSession({
     setOpenKey(null)
   }
 
-  const changeRowCount = (type: SetType, delta: 1 | -1) => {
-    cancelAdvance()
-    const logged = currentSets.filter((log) => log.type === type).length
-    const next = Math.max(logged, planned[type] + delta)
+  const slotsFor = (type: SetType) => rows.filter((row) => row.type === type).map((row) => row.log ?? null)
+  const setRowCount = (type: SetType, count: number) =>
     setPlan((current) => ({
       ...current,
-      rows: { ...current.rows, [currentExerciseId]: { ...planned, [type]: next } },
+      rows: { ...current.rows, [currentExerciseId]: { ...planned, [type]: count } },
     }))
+
+  const addSet = (type: SetType) => {
+    cancelAdvance()
+    tapFeedback(settings.vibration)
+    setRowCount(type, slotsFor(type).length + 1)
+  }
+
+  /** Se quita cualquier serie sin registrar, pero siempre queda al menos una de trabajo. */
+  const canRemove = (type: SetType) => {
+    const slots = slotsFor(type)
+    return lastPendingSlot(slots) >= 0 && slots.length > (type === 'work' ? 1 : 0)
+  }
+
+  /** Quita una serie sin registrar: la indicada o, sin indicar, la ultima. */
+  const removeSet = (type: SetType, index = lastPendingSlot(slotsFor(type))) => {
+    const slots = slotsFor(type)
+    if (!canRemove(type) || index < 0 || slots[index]) return
+    cancelAdvance()
+    tapFeedback(settings.vibration)
+    const changes = shiftAfterRemoval(slots, index)
+    if (changes.length > 0) saveMany(changes.map((doc) => ({ collection: 'setLogs' as const, doc })))
+    setRowCount(type, slots.length - 1)
+    // Lo que habias puesto en las de despues se recorre con ellas.
+    setDrafts((current) => {
+      const next = { ...current }
+      const key = (at: number) => `${currentExerciseId}:${type}:${at}`
+      for (let at = index; at < slots.length; at += 1) {
+        if (current[key(at + 1)]) next[key(at)] = current[key(at + 1)]
+        else delete next[key(at)]
+      }
+      return next
+    })
+    setOpenKey(null)
   }
 
   const skipExercise = () => {
@@ -634,17 +693,21 @@ export function ActiveSession({
     save('sessions', updated)
   }
 
-  const pendingWorkSets = useMemo(() => {
-    let pending = 0
-    for (const item of links) {
-      if (skipped.includes(item.exerciseId)) continue
-      const logged = sessionSets.filter(
-        (log) => log.exerciseId === item.exerciseId && log.type === 'work',
-      ).length
-      pending += Math.max(0, item.workSets.length - logged)
-    }
-    return pending
-  }, [links, sessionSets, skipped])
+  /** Series de trabajo de cada ejercicio, contando las que agregaste o quitaste hoy. */
+  const workCounts = useMemo(
+    () =>
+      links.map((item) => {
+        const logs = sessionSets.filter((log) => log.exerciseId === item.exerciseId && log.type === 'work')
+        const count = plan.rows[item.exerciseId]?.work ?? item.workSets.length
+        return { done: logs.length, total: slotsOf(logs, count).length }
+      }),
+    [links, sessionSets, plan.rows],
+  )
+  const pendingWorkSets = links.reduce(
+    (total, item, index) =>
+      skipped.includes(item.exerciseId) ? total : total + workCounts[index].total - workCounts[index].done,
+    0,
+  )
 
   /** Cuantos records se rompieron en esta sesion. */
   const sessionRecords = useMemo(() => {
@@ -664,14 +727,15 @@ export function ActiveSession({
     onDiscard(session)
   }
 
-  const finishSession = () => {
+  /** Con una sesion olvidada, la hora de fin es la de la ultima serie. */
+  const finishSession = (endAt = Date.now()) => {
     const skippedFinal = finalSkipped({
       planned: links.map((item) => item.exerciseId),
       marked: skipped,
       sets: sessionSets,
       sessionId: session.id,
     })
-    const ended = { ...endSession(session, Date.now()), skippedExerciseIds: skippedFinal }
+    const ended = { ...endSession(session, endAt), skippedExerciseIds: skippedFinal }
     save('sessions', ended)
     const workSets = sessionSets.filter((log) => log.type === 'work')
     setRestTimer(null)
@@ -693,15 +757,17 @@ export function ActiveSession({
     })
   }
 
+  /** Quedo abierta de otro momento: se pregunta antes de seguir contando. */
+  const lastSet = lastSetAt(session, sessionSets)
+  const lastActivity = Math.max(lastSet, session.updatedAt)
+  const forgotten = isForgotten(session, lastActivity, now)
+
   const elapsed = sessionElapsedMs(session, now)
   const paused = isPaused(session)
 
   /** Una rayita por ejercicio: hecho, a medias, saltado o pendiente. */
   const segments = links.map((item, index) => {
-    const logged = sessionSets.filter(
-      (log) => log.exerciseId === item.exerciseId && log.type === 'work',
-    ).length
-    const target = item.workSets.length
+    const { done: logged, total: target } = workCounts[index]
     const status: ExerciseStatus =
       skipped.includes(item.exerciseId) && logged === 0
         ? 'skipped'
@@ -715,7 +781,7 @@ export function ActiveSession({
       exerciseId: item.exerciseId,
       name: exerciseName(state, item.exerciseId),
       done: logged,
-      total: Math.max(target, logged),
+      total: target,
       status,
       current: index === exerciseIndex,
     }
@@ -733,8 +799,8 @@ export function ActiveSession({
   const headTarget = !link
     ? ''
     : sameTarget && firstTarget
-      ? `${link.workSets.length} × ${formatRepRange(firstTarget.repsMin, firstTarget.repsMax)} · RIR ${firstTarget.rir}`
-      : `${link.workSets.length} series`
+      ? `${workCounts[exerciseIndex].total} × ${formatRepRange(firstTarget.repsMin, firstTarget.repsMax)} · RIR ${firstTarget.rir}`
+      : `${workCounts[exerciseIndex].total} series`
 
   /**
    * Temporizador flotante: lee siempre lo mas reciente, porque sigue dibujando
@@ -800,7 +866,7 @@ export function ActiveSession({
           : null
 
   /** Lo que sigue, para ir preparando la barra mientras descansas. */
-  const nextRow = rows.find((row) => !row.log && (row.type === 'work' || workDone === 0))
+  const nextRow = rows.find((row) => row.key === firstIncomplete)
   const nextLink = links[exerciseIndex + 1]
   const nextUp = nextRow
     ? `${nextRow.type === 'warmup' ? 'Calentamiento' : 'Serie'} ${nextRow.position} · ${formatWeight(draftOf(nextRow).weightKg)} kg × ${draftOf(nextRow).reps}`
@@ -852,7 +918,6 @@ export function ActiveSession({
 
   /** Lo que se usa de vez en cuando vive en un menu, para dejar limpia la pantalla. */
   const activeRow = rows.find((row) => row.key === activeKey)
-  const canRemove = (type: SetType) => rows.some((row) => row.type === type && !row.log)
   const menuActions = [
     ...(workDone === 0 && currentSets.length === 0
       ? link?.swappedFrom
@@ -861,13 +926,6 @@ export function ActiveSession({
       : []),
     ...(workDone === 0 && !isSkipped
       ? [{ icon: SkipForward, label: 'Saltar este ejercicio', onSelect: skipExercise }]
-      : []),
-    { icon: Plus, label: 'Agregar un calentamiento', onSelect: () => changeRowCount('warmup', 1) },
-    ...(canRemove('warmup')
-      ? [{ icon: Minus, label: 'Quitar un calentamiento', onSelect: () => changeRowCount('warmup', -1) }]
-      : []),
-    ...(canRemove('work')
-      ? [{ icon: Minus, label: 'Quitar una serie de trabajo', onSelect: () => changeRowCount('work', -1) }]
       : []),
     ...(activeRow
       ? [
@@ -1013,7 +1071,7 @@ export function ActiveSession({
                     <InfoTip topic="repRange" />
                   </span>
                   <span className="text-muted tabular-nums">
-                    {workDone} de {planned.work} hechas
+                    {workDone} de {slotsFor('work').length} hechas
                   </span>
                 </p>
               </div>
@@ -1084,25 +1142,28 @@ export function ActiveSession({
 
             {(['warmup', 'work'] as const).map((type) => {
               const typeRows = rows.filter((row) => row.type === type)
-              if (type === 'warmup' && typeRows.length === 0) return null
               return (
                 <section
                   key={type}
                   data-tone={type === 'warmup' ? 'cielo' : 'azul'}
                   className="flex flex-col gap-2"
                 >
-                  <div className="px-1">
+                  {/* Agregar o quitar series se hace aqui mismo, sin menus. */}
+                  <div className="flex items-center justify-between gap-2 px-1">
                     <h2 className="section-label flex items-center gap-2">
                       <span aria-hidden="true" className="h-4 w-1 rounded-full bg-tone" />
                       {type === 'warmup' ? 'Calentamiento' : 'Series de trabajo'}
                     </h2>
+                    <SetCounter
+                      count={typeRows.length}
+                      name={type === 'warmup' ? 'calentamiento' : 'serie de trabajo'}
+                      canRemove={canRemove(type)}
+                      onAdd={() => addSet(type)}
+                      onRemove={() => removeSet(type)}
+                    />
                   </div>
 
-                  {typeRows.length === 0 ? (
-                    <p className="text-sm text-muted px-1 pb-1">
-                      Sin series
-                    </p>
-                  ) : (
+                  {typeRows.length > 0 && (
                     <div className="flex flex-col gap-2">
                       {typeRows.map((row) => (
                         <Fragment key={row.key}>
@@ -1127,17 +1188,12 @@ export function ActiveSession({
                             onChange={(draft) => setDraftOf(row, draft)}
                             onComplete={() => tryCompleteRow(row)}
                             onDelete={() => deleteRow(row)}
+                            onRemove={!row.log && canRemove(row.type) ? () => removeSet(row.type, row.index) : undefined}
                           />
                         </div>
                         </Fragment>
                       ))}
                     </div>
-                  )}
-                  {type === 'work' && !isSkipped && (
-                    <Button variant="ghost" size="sm" className="self-start" onClick={() => changeRowCount('work', 1)}>
-                      <Plus size={17} />
-                      Agregar otra serie
-                    </Button>
                   )}
                 </section>
               )
@@ -1145,7 +1201,7 @@ export function ActiveSession({
 
             {visibleKey === null && undoStrip}
 
-            <NotesPanel sessionId={session.id} exerciseId={currentExerciseId} />
+            <NotesPanel sessionId={session.id} exerciseId={currentExerciseId} onFocus={cancelAdvance} />
 
             {/* Al final de la pantalla, lo que sigue: a donde ir sin volver a subir. */}
             <div className="flex gap-2">
@@ -1259,8 +1315,28 @@ export function ActiveSession({
         cancelLabel={nothingLogged ? 'Seguir aquí' : 'Cancelar'}
         confirmLabel={nothingLogged ? 'Descartar' : 'Finalizar'}
         onCancel={() => setConfirmFinish(false)}
-        onConfirm={nothingLogged ? discardSession : finishSession}
+        onConfirm={nothingLogged ? discardSession : () => finishSession()}
       />
+
+      <Modal
+        open={forgotten}
+        onClose={() => save('sessions', continueForgotten(session, lastActivity, Date.now()))}
+        title="¿Sigues entrenando?"
+        description={
+          nothingLogged
+            ? `Dejaste abierta esta sesión de ${routine?.name ?? 'entrenamiento'} (${formatDateTime(session.startedAt)}) sin anotar series.`
+            : `Dejaste abierta tu sesión de ${routine?.name ?? 'entrenamiento'}. Tu última serie fue el ${formatDateTime(lastSet)}. Si la terminas, se guarda con esa hora.`
+        }
+      >
+        <div className="flex flex-col gap-2">
+          <Button variant="primary" size="lg" onClick={nothingLogged ? discardSession : () => finishSession(lastSet)}>
+            {nothingLogged ? 'Descartarla' : 'Terminarla'}
+          </Button>
+          <Button size="lg" onClick={() => save('sessions', continueForgotten(session, lastActivity, Date.now()))}>
+            Seguir entrenando
+          </Button>
+        </div>
+      </Modal>
     </div>
   )
 }

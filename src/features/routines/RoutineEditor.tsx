@@ -400,7 +400,10 @@ export function RoutineEditor() {
                 onMove={(direction) => move(link, direction)}
                 onRemove={() => {
                   remove('routineExercises', link)
-                  showToast('Ejercicio quitado de la rutina')
+                  showToast('Ejercicio quitado', 'info', {
+                    label: 'Deshacer',
+                    onAction: () => save('routineExercises', { ...link, deleted: false }),
+                  })
                 }}
               />
             ))}

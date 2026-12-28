@@ -40,7 +40,7 @@ function NotInvitedScreen({ email }: { email: string }) {
           te compartió la app que agregue este correo a su lista de invitados, y vuelve a abrirla.
         </p>
       </div>
-      <Button onClick={() => void signOut()}>
+      <Button onClick={() => void signOut(true)}>
         <LogOut size={18} />
         Entrar con otra cuenta
       </Button>

@@ -81,6 +81,12 @@ PC para armar rutinas y ver progreso. Funciona sin internet y se sincroniza sola
   ese dato sale la sugerencia de peso. Si falta, el botón de guardar lo dice.
 - Mientras se descansa, el registro de la serie que sigue queda cerrado (`visibleRowKey`): si se
   abre antes, el tiempo pasa a la cabecera. La barra del descanso nunca debe tapar "Guardar".
+- Series de la sesión (`setRows.ts`): cada una tiene su lugar y nunca se esconde una registrada
+  (`slotsOf`). Borrar deja el lugar libre, no renumera. Hechas una de trabajo, los calentamientos
+  que falten ya no se piden (`nextRowKey`). Agregar y quitar va a la vista (`SetCounter.tsx`), no en
+  el menú. Los conteos usan las series de hoy, no las de la rutina.
+- Toda ventana pasa por `Modal`: ahí se registra el botón Atrás del celular (`src/core/backStack.ts`).
+- Si la nube rechaza un guardado, el estado es `problem` y se ofrece reintentar; no ocultarlo.
 - "Deshacer" la ultima serie vive en `UndoStrip.tsx` y dura hasta guardar la siguiente; no ponerlo
   en un aviso que se va solo. Las sesiones sin series se descartan y no cuentan (`sessionsWithSets`).
 - Temporizador flotante (`src/core/floatingTimer.ts`): video en "imagen en imagen" dibujado en

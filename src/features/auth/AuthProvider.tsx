@@ -7,7 +7,7 @@ import {
   signOut as firebaseSignOut,
   type User,
 } from 'firebase/auth'
-import { clearIndexedDbPersistence, terminate } from 'firebase/firestore'
+import { clearIndexedDbPersistence, terminate, waitForPendingWrites } from 'firebase/firestore'
 import { getFirebase, googleProvider } from '@/core/firebase'
 import { clearSyncCursors } from '@/core/sync/cursors'
 import { clearSessionState } from '@/features/session/session-storage'
@@ -37,6 +37,9 @@ const REDIRECT_FALLBACK_CODES = new Set([
   'auth/operation-not-supported-in-this-environment',
   'auth/web-storage-unsupported',
 ])
+
+/** Cuanto se espera a que suba lo pendiente antes de avisar. */
+const UPLOAD_WAIT_MS = 6000
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading')
@@ -91,8 +94,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    * Cierra sesion y borra la copia local de los datos en este dispositivo,
    * para que nunca se mezclen los datos de dos cuentas en el mismo equipo.
    */
-  const signOut = useCallback(async () => {
+  const signOut = useCallback(async (force = false) => {
     const { auth, db } = getFirebase()
+    if (!force) {
+      const uploaded = await Promise.race([
+        waitForPendingWrites(db).then(() => true, () => false),
+        new Promise<boolean>((resolve) => window.setTimeout(() => resolve(false), UPLOAD_WAIT_MS)),
+      ])
+      if (!uploaded) return false
+    }
     await firebaseSignOut(auth)
     // El descanso en curso y la pantalla del entrenamiento tampoco pasan a la otra cuenta.
     clearSessionState()
@@ -105,6 +115,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       /* si no se puede limpiar, la recarga igual deja la app en estado limpio */
     }
     window.location.reload()
+    return true
   }, [])
 
   const value = useMemo(

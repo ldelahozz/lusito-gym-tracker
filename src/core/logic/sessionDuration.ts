@@ -50,3 +50,22 @@ export function endSession<T extends SessionTimes>(session: T, now: number): T {
   const closed = session.pausedAt === null ? session : resumeSession(session, now)
   return { ...closed, endedAt: now }
 }
+
+/** Tiempo sin tocar nada a partir del cual se pregunta si sigues entrenando. */
+export const FORGOTTEN_MS = 3 * 60 * 60_000
+
+/** Ultima serie anotada; sin ninguna, el inicio. */
+export function lastSetAt(session: SessionTimes, sets: readonly { completedAt: number }[]): number {
+  return sets.reduce((last, set) => Math.max(last, set.completedAt), session.startedAt)
+}
+
+/** true si la sesion quedo abierta y ya paso mucho desde lo ultimo que hiciste en ella. */
+export function isForgotten(session: SessionTimes, lastActivityAt: number, now: number): boolean {
+  return session.endedAt === null && now - lastActivityAt >= FORGOTTEN_MS
+}
+
+/** Sigue con una sesion olvidada, sin contar el rato en que no estuviste. */
+export function continueForgotten<T extends SessionTimes>(session: T, lastActivityAt: number, now: number): T {
+  if (session.pausedAt !== null) return resumeSession(session, now)
+  return { ...session, pausedMs: session.pausedMs + Math.max(0, now - lastActivityAt) }
+}

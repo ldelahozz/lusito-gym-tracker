@@ -15,6 +15,7 @@ import { Button } from '@/core/ui/Button'
 import { Card } from '@/core/ui/Card'
 import { ConfirmDialog } from '@/core/ui/ConfirmDialog'
 import { Screen } from '@/core/ui/Screen'
+import { useData } from '@/core/sync/data-context'
 import { useAccess } from '@/features/access/access-context'
 import { GuestsCard } from '@/features/access/GuestsCard'
 import { ProfileCard } from '@/features/body/ProfileCard'
@@ -41,6 +42,22 @@ export function SettingsScreen() {
   const { isAdmin } = useAccess()
   const target = useSearchParams()[0].get('ver')
   const [confirmingSignOut, setConfirmingSignOut] = useState(false)
+  const [signingOut, setSigningOut] = useState(false)
+  /** Quedan datos que solo estan en este dispositivo: cerrar los perderia. */
+  const [unsaved, setUnsaved] = useState(false)
+  const { status } = useData()
+
+  const leave = async () => {
+    setConfirmingSignOut(false)
+    if (status === 'problem') {
+      setUnsaved(true)
+      return
+    }
+    setSigningOut(true)
+    const done = await signOut()
+    setSigningOut(false)
+    if (!done) setUnsaved(true)
+  }
 
   return (
     <Screen title="Ajustes" description="Tu cuenta, tus preferencias y tus respaldos.">
@@ -59,9 +76,9 @@ export function SettingsScreen() {
             Todo lo que registras queda guardado solo en tu cuenta. Nadie más puede verlo, ni siquiera
             quien use esta misma app con otra cuenta.
           </p>
-          <Button onClick={() => setConfirmingSignOut(true)}>
+          <Button disabled={signingOut} onClick={() => setConfirmingSignOut(true)}>
             <LogOut size={18} />
-            Cerrar sesión
+            {signingOut ? 'Subiendo tus datos...' : 'Cerrar sesión'}
           </Button>
         </Card>
         <SettingsGroup icon={Dumbbell} tone="azul" title="Entrenamiento" hint="Peso, sugerencias, sonido y avisos">
@@ -101,7 +118,18 @@ export function SettingsScreen() {
         description="Se borrará la copia de tus datos guardada en este dispositivo. Todo sigue a salvo en la nube y vuelve al entrar de nuevo. Necesitarás internet para volver a entrar."
         confirmLabel="Cerrar sesión"
         onCancel={() => setConfirmingSignOut(false)}
-        onConfirm={() => void signOut()}
+        onConfirm={() => void leave()}
+      />
+
+      <ConfirmDialog
+        open={unsaved}
+        title="Hay datos sin subir"
+        description="Lo último que registraste todavía no llega a la nube. Si cierras sesión ahora, se pierde. Conéctate a internet y vuelve a intentarlo."
+        cancelLabel="Cerrar y perderlos"
+        confirmLabel="Esperar"
+        onDismiss={() => setUnsaved(false)}
+        onCancel={() => void signOut(true)}
+        onConfirm={() => setUnsaved(false)}
       />
     </Screen>
   )

@@ -6,6 +6,10 @@ import {
   resumeSession,
   sessionElapsedMs,
   type SessionTimes,
+  FORGOTTEN_MS,
+  continueForgotten,
+  isForgotten,
+  lastSetAt,
 } from './sessionDuration'
 
 const MINUTE = 60_000
@@ -89,5 +93,29 @@ describe('endSession', () => {
   it('terminar dos veces no cambia la hora de fin', () => {
     const ended = endSession(running, start + MINUTE)
     expect(endSession(ended, start + 99 * MINUTE)).toEqual(ended)
+  })
+})
+
+describe('sesion olvidada', () => {
+  const lastSet = start + 50 * MINUTE
+
+  it('la ultima actividad es la ultima serie, o el inicio si no hay', () => {
+    expect(lastSetAt(running, [{ completedAt: lastSet }, { completedAt: start + MINUTE }])).toBe(lastSet)
+    expect(lastSetAt(running, [])).toBe(start)
+  })
+
+  it('pregunta solo si paso mucho tiempo y sigue abierta', () => {
+    expect(isForgotten(running, lastSet, lastSet + 20 * MINUTE)).toBe(false)
+    expect(isForgotten(running, lastSet, lastSet + FORGOTTEN_MS)).toBe(true)
+    expect(isForgotten({ ...running, endedAt: lastSet }, lastSet, lastSet + FORGOTTEN_MS)).toBe(false)
+  })
+
+  it('al terminarla dura hasta la ultima serie, no hasta hoy', () => {
+    expect(sessionElapsedMs(endSession(running, lastSet), lastSet + 26 * 60 * MINUTE)).toBe(50 * MINUTE)
+  })
+
+  it('al seguir, el rato olvidado no cuenta', () => {
+    const now = lastSet + 5 * 60 * MINUTE
+    expect(sessionElapsedMs(continueForgotten(running, lastSet, now), now)).toBe(50 * MINUTE)
   })
 })

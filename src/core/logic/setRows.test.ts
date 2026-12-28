@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { renumberSets, rowCount, switchSetType, visibleRowKey, type IndexedSet } from './setRows'
+import { lastPendingSlot, nextRowKey, renumberSets, shiftAfterRemoval, slotsOf, switchSetType, visibleRowKey, type IndexedSet } from './setRows'
 
 const s = (id: string, type: IndexedSet['type'], setIndex: number): IndexedSet => ({
   id,
@@ -53,17 +53,49 @@ describe('switchSetType', () => {
   })
 })
 
-describe('rowCount', () => {
+describe('slotsOf', () => {
+  const ids = (slots: Array<IndexedSet | null>) => slots.map((slot) => slot?.id ?? null)
+
   it('muestra las series planeadas cuando aun no registras nada', () => {
-    expect(rowCount(4, 0)).toBe(4)
+    expect(ids(slotsOf([], 3))).toEqual([null, null, null])
   })
 
-  it('si registraste más de las planeadas, se muestran todas', () => {
-    expect(rowCount(3, 5)).toBe(5)
+  it('una serie registrada nunca desaparece, aunque haya menos planeadas', () => {
+    expect(ids(slotsOf([s('a', 'work', 0), s('c', 'work', 2)], 2))).toEqual(['a', null, 'c'])
   })
 
-  it('nunca es negativo', () => {
-    expect(rowCount(-2, 0)).toBe(0)
+  it('dos series con la misma posicion se ven las dos', () => {
+    expect(ids(slotsOf([s('a', 'work', 0), s('b', 'work', 0)], 2))).toEqual(['a', 'b'])
+  })
+})
+
+describe('quitar una fila', () => {
+  const slots = slotsOf([s('a', 'work', 0), s('c', 'work', 2)], 3)
+
+  it('quita la ultima sin registrar y recorre las de despues', () => {
+    const at = lastPendingSlot(slots)
+    expect(at).toBe(1)
+    expect(shiftAfterRemoval(slots, at)).toEqual([s('c', 'work', 1)])
+  })
+
+  it('con todas registradas no hay nada que quitar', () => {
+    expect(lastPendingSlot([s('a', 'work', 0)])).toBe(-1)
+  })
+})
+
+describe('nextRowKey', () => {
+  const row = (key: string, done: boolean) => ({ key, type: key.startsWith('w:') ? 'warmup' as const : 'work' as const, done })
+
+  it('empieza por el calentamiento', () => {
+    expect(nextRowKey([row('w:0', false), row('t:0', false)])).toBe('w:0')
+  })
+
+  it('si te saltaste el calentamiento, sigue la segunda serie de trabajo', () => {
+    expect(nextRowKey([row('w:0', false), row('t:0', true), row('t:1', false)])).toBe('t:1')
+  })
+
+  it('con el trabajo terminado no vuelve a pedir calentamientos', () => {
+    expect(nextRowKey([row('w:0', false), row('t:0', true)])).toBeNull()
   })
 })
 

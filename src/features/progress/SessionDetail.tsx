@@ -6,6 +6,8 @@ import { Modal } from '@/core/ui/Modal'
 import { NumberField } from '@/core/ui/NumberField'
 import { useToast } from '@/core/ui/toast-context'
 import { formatDateTime, formatDuration, formatWeight } from '@/core/logic/format'
+import { detectRecords } from '@/core/logic/prs'
+import { newId } from '@/core/model/ids'
 import { sessionElapsedMs } from '@/core/logic/sessionDuration'
 import type { SetLog } from '@/core/model/types'
 import { useData } from '@/core/sync/data-context'
@@ -133,7 +135,11 @@ export function SessionDetail({
   }
 
   const saveSet = (log: SetLog, draft: Draft) => {
-    save('setLogs', { ...log, ...draft, rir: log.type === 'warmup' ? 0 : draft.rir })
+    const updated = { ...log, ...draft, rir: log.type === 'warmup' ? 0 : draft.rir }
+    save('setLogs', updated)
+    // El record salio del numero anterior: se vuelve a revisar con el corregido.
+    for (const record of recordsOfSet(state, log.id)) remove('personalRecords', record)
+    for (const hit of detectRecords(updated, Object.values(state.setLogs))) save('personalRecords', { id: newId(), ...hit })
     setOpenSet(null)
     showToast('Serie actualizada')
   }
