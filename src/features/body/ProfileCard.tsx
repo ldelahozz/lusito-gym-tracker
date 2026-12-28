@@ -53,7 +53,7 @@ export function ProfileCard() {
                 onClick={() => update({ sex: option.value })}
                 className={cn(
                   'min-h-11 px-1 rounded-[11px] text-sm leading-tight transition-[background-color,transform] duration-150 active:scale-95',
-                  selected ? 'surface-glow font-semibold' : 'text-muted hover:text-text',
+                  selected ? 'bg-accent text-ink font-semibold' : 'text-muted hover:text-text',
                 )}
               >
                 {option.label}

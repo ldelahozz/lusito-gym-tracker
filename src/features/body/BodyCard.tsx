@@ -1,9 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowDownRight, ArrowUpRight, Plus, Scale } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, Plus } from 'lucide-react'
 import { Button } from '@/core/ui/Button'
-import { Card } from '@/core/ui/Card'
-import { IconTile } from '@/core/ui/IconTile'
 import { InfoTip } from '@/core/ui/InfoTip'
 import { Sparkline } from '@/core/ui/Sparkline'
 import {
@@ -51,9 +49,8 @@ export function BodyCard() {
   const protein = weight ? proteinRange(weight) : null
 
   return (
-    <Card className="p-4 flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
-        <IconTile icon={Scale} tone="cielo" />
         <div className="flex-1 min-w-0">
           {weight ? (
             <>
@@ -71,7 +68,7 @@ export function BodyCard() {
           ) : (
             <>
               <p className="text-body font-semibold">Tu peso</p>
-              <p className="text-xs text-muted">Regístralo para ver proteína, calorías y fuerza relativa.</p>
+              <p className="text-sm text-muted">Regístralo para ver proteína, calorías y fuerza relativa.</p>
             </>
           )}
         </div>
@@ -84,9 +81,9 @@ export function BodyCard() {
       </Button>
 
       {protein && (
-        <div className="grid grid-cols-2 gap-2">
-          <div className="p-3 rounded-control surface-well">
-            <p className="text-xs text-muted flex items-center gap-1.5">
+        <div className="grid grid-cols-2 gap-4">
+          <div className="min-w-0">
+            <p className="text-sm text-muted flex items-center gap-1.5">
               Proteína al día
               <InfoTip topic="protein" />
             </p>
@@ -94,8 +91,8 @@ export function BodyCard() {
               {protein.min}–{protein.max} g
             </p>
           </div>
-          <div className="p-3 rounded-control surface-well">
-            <p className="text-xs text-muted flex items-center gap-1.5">
+          <div className="min-w-0">
+            <p className="text-sm text-muted flex items-center gap-1.5">
               Mantenimiento
               <InfoTip topic="calories" />
             </p>
@@ -117,6 +114,6 @@ export function BodyCard() {
       )}
 
       {logging && <WeightEntryModal open lastWeight={weight} onClose={() => setLogging(false)} />}
-    </Card>
+    </div>
   )
 }

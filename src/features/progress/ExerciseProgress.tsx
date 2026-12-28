@@ -68,7 +68,7 @@ function Chip({
       className={cn(
         'shrink-0 h-11 px-3.5 rounded-control text-sm whitespace-nowrap transition-colors duration-150',
         active
-          ? 'surface-glow font-semibold'
+          ? 'bg-accent text-ink font-semibold'
           : 'surface-well text-muted hover:text-text',
       )}
     >
@@ -167,7 +167,7 @@ export function ExerciseProgress() {
   return (
     <Screen title={name} description="Cada vez que lo hiciste, frente a la anterior." actions={back}>
       <div className="mx-auto w-full max-w-2xl flex flex-col gap-4">
-        <h1 className="md:hidden text-title font-bold tracking-tight text-shine break-words">{name}</h1>
+        <h1 className="md:hidden text-title font-bold tracking-tight break-words">{name}</h1>
 
         {fromRoutine && (
           <div className="flex gap-2 overflow-x-auto no-scrollbar">

@@ -17,7 +17,7 @@ function Choices({ label, chosen, onToggle }: { label: string; chosen: Muscle[];
             type="button"
             aria-pressed={chosen.includes(muscle)}
             onClick={() => onToggle(muscle)}
-            className={cn('h-11 rounded-control px-3.5 text-sm', chosen.includes(muscle) ? 'surface-glow font-semibold' : 'surface-key')}
+            className={cn('h-11 rounded-control px-3.5 text-sm', chosen.includes(muscle) ? 'bg-accent text-ink font-semibold' : 'surface-key')}
           >
             {MUSCLE_LABELS[muscle]}
           </button>

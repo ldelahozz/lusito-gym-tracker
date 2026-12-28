@@ -1,11 +1,10 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CalendarDays, Check, ChevronRight, Dumbbell, HardDriveDownload, Moon, Play, SkipForward, TrendingUp, Trophy } from 'lucide-react'
+import { CalendarDays, Check, ChevronRight, Dumbbell, HardDriveDownload, SkipForward, TrendingUp, Trophy } from 'lucide-react'
 import { Button } from '@/core/ui/Button'
 import { Modal } from '@/core/ui/Modal'
-import { Card } from '@/core/ui/Card'
 import { EmptyState } from '@/core/ui/EmptyState'
-import { IconTile } from '@/core/ui/IconTile'
+import { ExerciseThumb } from '@/core/ui/ExerciseThumb'
 import { RoutineBadge } from '@/core/ui/RoutineBadge'
 import { Screen } from '@/core/ui/Screen'
 import { cn } from '@/core/ui/cn'
@@ -14,7 +13,7 @@ import { removeSessionCascade } from '@/features/progress/session-actions'
 import { previousSessionSets } from '@/core/logic/prefill'
 import { backupReminderDue, daysSince } from '@/core/logic/backup'
 import { formatDaysAgo, formatDuration, formatWeight } from '@/core/logic/format'
-import { routineSummary, sessionsWithSets, summaryText } from '@/core/logic/progress'
+import { routineSummary, sessionsWithSets } from '@/core/logic/progress'
 import {
   WEEKDAYS,
   isSplitEmpty,
@@ -38,8 +37,8 @@ import { clearSessionState } from './session-storage'
 const DAY_LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'] as const
 
 /**
- * La semana en siete casillas con el color de cada rutina: llena si ya
- * entrenaste, apagada si toca, con luna si es descanso.
+ * La semana en siete rayitas con el color de cada rutina: llena si ya
+ * entrenaste, tenue si toca, casi invisible si es descanso.
  */
 function WeekStrip({
   week,
@@ -53,33 +52,18 @@ function WeekStrip({
   toneOf: (routineId: string | null) => RoutineTone
 }) {
   return (
-    <span className="grid grid-cols-7 gap-1.5" role="img" aria-label={`Esta semana entrenaste ${week.done} días`}>
-      {DAY_LETTERS.map((letter, index) => {
-        const trained = week.trained[index]
-        const today = index === todayIndex
-        return (
-          <span key={index} data-tone={toneOf(split[index])} className="flex flex-col items-center gap-1.5">
-            <span
-              className={cn(
-                'grid place-items-center h-10 w-full max-w-14 rounded-[13px]',
-                trained ? 'surface-tone' : split[index] ? 'bg-tone-soft text-tone-hi' : 'surface-well text-muted',
-                today && 'ring-2 ring-tone ring-offset-2 ring-offset-canvas',
-              )}
-            >
-              {trained ? (
-                <Check size={18} strokeWidth={3} />
-              ) : split[index] ? (
-                <Dumbbell size={17} />
-              ) : (
-                <Moon size={15} />
-              )}
-            </span>
-            <span className={cn('text-xs', today ? 'text-text font-bold' : 'text-muted')}>
-              {today ? 'Hoy' : letter}
-            </span>
-          </span>
-        )
-      })}
+    <span className="grid grid-cols-7 gap-2" aria-hidden="true">
+      {DAY_LETTERS.map((letter, index) => (
+        <span key={index} data-tone={toneOf(split[index])} className="flex flex-col items-center gap-1.5">
+          <span
+            className={cn(
+              'h-1.5 w-full rounded-full',
+              week.trained[index] ? 'bg-tone' : split[index] ? 'bg-tone/35' : 'bg-elevated/60',
+            )}
+          />
+          <span className={cn('text-xs', index === todayIndex ? 'text-text font-bold' : 'text-muted')}>{letter}</span>
+        </span>
+      ))}
     </span>
   )
 }
@@ -179,8 +163,8 @@ export function TrainScreen() {
   }
 
   const todayExercises = todayRoutine ? listRoutineExercises(state, todayRoutine.id) : []
-  const todaySummary = todayRoutine ? lastTime(todayRoutine.id) : null
-  const todaySummaryText = todaySummary ? summaryText(todaySummary) : ''
+  const weekCount =
+    goal > 0 ? `${week.done} de ${goal} días esta semana` : `${week.done} ${week.done === 1 ? 'día' : 'días'} esta semana`
   /** Al volver sin rutina para hoy: la que llevas mas tiempo sin hacer. */
   const resumeRoutine = todayRoutine
     ? null
@@ -201,7 +185,7 @@ export function TrainScreen() {
   }
 
   return (
-    <Screen title="Entrenar" description="Elige la rutina de hoy y empieza.">
+    <Screen title="Hoy">
       {routines.length === 0 ? (
         <EmptyState
           icon={Dumbbell}
@@ -214,21 +198,17 @@ export function TrainScreen() {
           }
         />
       ) : (
-        <div className="flex flex-col gap-7">
+        <div className="mx-auto flex w-full max-w-2xl flex-col gap-8">
           {/* Lo que ya lograste, nunca cuanto faltaste. */}
           {comeback && (
-            <section data-tone="azul" className="surface-tint flex flex-col gap-3 rounded-card p-4">
-              <div>
-                <h2 className="font-display text-lg font-bold">Qué gusto verte de nuevo</h2>
-                <p className="note-text mt-1">
-                  Todo sigue aquí: {workouts} {workouts === 1 ? 'entrenamiento' : 'entrenamientos'}
-                  {recordCount > 0 && ` y ${recordCount} ${recordCount === 1 ? 'récord' : 'récords'}`}. Retoma a tu
-                  ritmo.
-                </p>
-              </div>
+            <section>
+              <h2 className="text-xl font-bold">Qué gusto verte de nuevo</h2>
+              <p className="note-text mt-1">
+                Todo sigue aquí: {workouts} {workouts === 1 ? 'entrenamiento' : 'entrenamientos'}
+                {recordCount > 0 && ` y ${recordCount} ${recordCount === 1 ? 'récord' : 'récords'}`}. Retoma a tu ritmo.
+              </p>
               {resumeRoutine && (
-                <Button variant="primary" size="lg" onClick={() => startSession(resumeRoutine)}>
-                  <Play size={18} fill="currentColor" />
+                <Button variant="primary" size="lg" block className="mt-4" onClick={() => startSession(resumeRoutine)}>
                   <span className="truncate">Empezar {resumeRoutine.name}</span>
                 </Button>
               )}
@@ -236,136 +216,110 @@ export function TrainScreen() {
           )}
 
           {hasSplit ? (
-            <div className="flex flex-col gap-7 lg:grid lg:grid-cols-2 lg:items-start">
-              <div className="flex flex-col gap-7">
-              <div
-                data-tone={todayRoutine ? toneOf(todayRoutine.id) : 'indigo'}
-                className={cn(
-                  'rounded-[28px] p-5 pt-6 flex flex-col gap-6',
-                  todayRoutine ? 'surface-stage' : 'surface-hero',
-                )}
-              >
-                <div className="min-w-0">
-                  <p className="text-body font-semibold">
-                    {todayRoutine ? `${WEEKDAYS[todayIndex]}, hoy toca` : WEEKDAYS[todayIndex]}
-                  </p>
-                  <h2 className="mt-1 text-hero font-extrabold tracking-tight text-balance break-words line-clamp-3">
-                    {todayRoutine ? todayRoutine.name : 'Descanso'}
-                  </h2>
-                  <p className="mt-2.5 text-body font-medium">
-                    {todayRoutine
-                      ? exerciseCountText(todayRoutine.id)
-                      : 'Hoy no te toca. Si quieres, entrena cualquier rutina de abajo.'}
-                    {todaySummary?.lastAt != null && !comeback && `, última vez ${formatDaysAgo(todaySummary.lastAt, now)}`}
-                  </p>
-                  {todaySummaryText && (
-                    <p className="text-body font-bold">{todaySummaryText}</p>
-                  )}
-                </div>
+            <section className="flex flex-col">
+              <p className="text-body text-muted">{WEEKDAYS[todayIndex]}</p>
+              <h2 className="text-hero font-bold tracking-tight text-balance break-words line-clamp-3">
+                {todayRoutine ? todayRoutine.name : 'Descanso'}
+              </h2>
 
-                {todayRoutine && (
-                  <Button
-                    variant="ink"
-                    size="xl"
-                    onClick={() => startSession(todayRoutine)}
-                    disabled={todayExercises.length === 0}
-                  >
-                    <Play size={20} fill="currentColor" />
-                    Empezar
-                  </Button>
-                )}
-              </div>
-
-              {/* La semana se lee de un vistazo y lleva al split. */}
+              {/* La semana se lee de un vistazo; al tocarla se cambia que toca cada dia. */}
               <button
                 type="button"
                 onClick={() => navigate('/rutinas/split')}
-                className="flex flex-col gap-3 text-left transition-opacity duration-150 active:opacity-70"
-                aria-label="Tu semana. Tocar para cambiar qué toca cada día"
+                className="mt-4 flex flex-col gap-2.5 text-left active:opacity-70"
+                aria-label={`${weekCount}. Tocar para cambiar qué toca cada día`}
               >
-                <span className="flex items-baseline justify-between gap-2 px-1">
-                  <span className="section-label">
-                    Tu semana:{' '}
-                    <span className="text-text tabular-nums">
-                      {goal > 0 ? `${week.done} de ${goal}` : week.done}
-                    </span>
-                  </span>
-                  <span className="flex items-center gap-1 text-sm text-muted">
-                    Cambiar
-                    <ChevronRight size={15} />
-                  </span>
-                </span>
                 <WeekStrip week={week} split={split} todayIndex={todayIndex} toneOf={toneOf} />
-                {weekText && !comeback && <span className="note-text px-1">{weekText}</span>}
+                <span className="flex w-full items-center justify-between gap-2 text-sm text-muted">
+                  {weekCount}
+                  <ChevronRight size={16} className="shrink-0" />
+                </span>
               </button>
+              {/* Solo se festeja: lo que falta ya lo dice "2 de 4". */}
+              {week.trained[todayIndex] && <p className="note-text mt-1">Ya entrenaste hoy.</p>}
+              {goal > 0 && week.done >= goal && <p className="note-text mt-1">{weekText}</p>}
 
-              </div>
-
-              {todayRoutine && todayExercises.length > 0 && (
-                <section className="flex flex-col gap-2.5">
-                  <h2 className="section-label px-1">Lo de hoy</h2>
-                  <Card data-tone={toneOf(todayRoutine.id)} className="flex flex-col px-4 py-1.5">
-                    {todayExercises.map((link, index) => (
-                      <div key={link.id} className="flex items-baseline gap-3 py-2.5">
-                        <span className="w-4 shrink-0 font-display font-bold text-tone tabular-nums">{index + 1}</span>
-                        <span className="min-w-0 flex-1 text-body">{exerciseName(state, link.exerciseId)}</span>
-                        <span className="shrink-0 text-sm text-muted tabular-nums">
-                          {lastBest(link.exerciseId) ?? `${link.workSets.length} series`}
-                        </span>
-                      </div>
-                    ))}
-                  </Card>
-                </section>
+              {todayRoutine ? (
+                <>
+                  <ul className="mt-4 flex flex-col">
+                    {todayExercises.map((link) => {
+                      const name = exerciseName(state, link.exerciseId)
+                      return (
+                        <li key={link.id} className="flex items-center gap-3 py-1.5">
+                          <ExerciseThumb name={name} className="size-14" />
+                          <span className="min-w-0 flex-1 text-body">{name}</span>
+                          <span className="shrink-0 text-sm text-muted tabular-nums">
+                            {lastBest(link.exerciseId) ?? `${link.workSets.length} ${link.workSets.length === 1 ? 'serie' : 'series'}`}
+                          </span>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                  {todayExercises.length === 0 ? (
+                    <Button variant="primary" size="xl" block onClick={() => navigate(`/rutinas/${todayRoutine.id}`)}>
+                      Agregar ejercicios
+                    </Button>
+                  ) : (
+                    // Pegado abajo mientras se ve la lista: siempre a la mano.
+                    <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] bg-canvas py-3 md:bottom-0">
+                      <Button
+                        variant={week.trained[todayIndex] ? 'secondary' : 'primary'}
+                        size="xl"
+                        block
+                        onClick={() => startSession(todayRoutine)}
+                      >
+                        {week.trained[todayIndex] ? 'Entrenar otra vez' : 'Empezar'}
+                      </Button>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <p className="note-text mt-3">Hoy no te toca. Si quieres, entrena cualquier rutina de abajo.</p>
               )}
-            </div>
+            </section>
           ) : (
             <button
               type="button"
               onClick={() => navigate('/rutinas/split')}
-              className="surface-card flex items-center gap-3 p-4 rounded-card text-left transition-transform duration-150 active:scale-[0.99]"
+              className="flex items-center gap-3 text-left active:opacity-70"
             >
-              <IconTile icon={CalendarDays} tone="violeta" />
+              <CalendarDays size={22} strokeWidth={1.75} className="mx-2.5 shrink-0 text-soft" />
               <span className="flex-1 min-w-0">
                 <span className="block text-body font-semibold">Arma tu semana</span>
-                <span className="block text-sm text-muted">
-                  Asigna una rutina a cada día y aquí verás cuál toca hoy.
-                </span>
+                <span className="block text-sm text-muted">Asigna una rutina a cada día y aquí verás cuál toca hoy.</span>
               </span>
               <ChevronRight size={18} className="text-muted shrink-0" />
             </button>
           )}
 
           {otherRoutines.length > 0 && (
-            <section className="flex flex-col gap-2.5">
-              <h2 className="section-label px-1">{todayRoutine ? 'Otras rutinas' : 'Tus rutinas'}</h2>
-              {/* Una sola tarjeta con renglones: menos cajas, mas facil de leer. */}
-              <Card className="flex flex-col divide-y divide-line/60 overflow-hidden">
+            <section className="flex flex-col gap-1">
+              <h2 className="section-label">{todayRoutine ? 'Otras rutinas' : 'Tus rutinas'}</h2>
+              <ul className="flex flex-col divide-y divide-line/50">
                 {otherRoutines.map((routine) => {
-                  const count = listRoutineExercises(state, routine.id).length
                   const last = lastTime(routine.id).lastAt
                   return (
-                    <div key={routine.id} data-tone={toneOf(routine.id)} className="flex items-center gap-3 pl-3 pr-2 py-3">
+                    <li key={routine.id} data-tone={toneOf(routine.id)} className="flex items-center gap-3 py-3">
                       <RoutineBadge name={routine.name} tone={toneOf(routine.id)} />
                       <div className="min-w-0 flex-1">
-                        <p className="text-body font-semibold truncate">{routine.name}</p>
-                        <p className="text-sm text-muted truncate">
+                        <p className="text-body font-semibold break-words">{routine.name}</p>
+                        <p className="text-sm text-muted">
                           {exerciseCountText(routine.id)}
-                          {last !== null && !comeback && ` · ${formatDaysAgo(last, now)}`}
+                          {last !== null && !comeback && `, ${formatDaysAgo(last, now)}`}
                         </p>
                       </div>
-                      <button
-                        type="button"
+                      <Button
+                        size="sm"
                         onClick={() => startSession(routine)}
-                        disabled={count === 0}
+                        disabled={listRoutineExercises(state, routine.id).length === 0}
                         aria-label={`Empezar ${routine.name}`}
-                        className="grid place-items-center size-11 shrink-0 rounded-full bg-tone-soft text-tone-hi transition-transform duration-150 active:scale-90 disabled:opacity-30 disabled:pointer-events-none"
                       >
-                        <Play size={17} fill="currentColor" />
-                      </button>
-                    </div>
+                        Empezar
+                      </Button>
+                    </li>
                   )
                 })}
-              </Card>
+              </ul>
             </section>
           )}
 
@@ -373,7 +327,7 @@ export function TrainScreen() {
             <button
               type="button"
               onClick={() => navigate('/ajustes?ver=respaldo')}
-              className="flex items-center gap-2.5 min-h-12 px-3.5 rounded-control border border-dashed border-line text-left text-sm text-muted hover:text-text transition-colors duration-150"
+              className="flex items-center gap-2.5 min-h-12 text-left text-sm text-muted hover:text-text transition-colors duration-150"
             >
               <HardDriveDownload size={16} className="shrink-0" />
               <span className="flex-1 min-w-0">
@@ -402,10 +356,10 @@ export function TrainScreen() {
           <div className="flex justify-center py-1">
             <span
               className={cn(
-                'grid place-items-center size-24 rounded-[30px] surface-glow animate-pop',
+                'grid place-items-center size-20 rounded-full bg-accent text-ink animate-pop',
               )}
             >
-              {(summary?.records ?? 0) > 0 ? <Trophy size={44} strokeWidth={1.9} /> : <Check size={48} strokeWidth={2.6} />}
+              {(summary?.records ?? 0) > 0 ? <Trophy size={36} strokeWidth={1.9} /> : <Check size={40} strokeWidth={2.6} />}
             </span>
           </div>
 
@@ -414,7 +368,7 @@ export function TrainScreen() {
           </p>
 
           {(summary?.outcome.improved.length ?? 0) > 0 && (
-            <ul className="surface-card flex flex-col divide-y divide-line/60 rounded-control px-3.5">
+            <ul className="flex flex-col divide-y divide-line/60">
               {summary?.outcome.improved.map((item) => (
                 <li key={item.exerciseId} className="flex items-center gap-3 py-2.5">
                   <TrendingUp size={18} aria-hidden="true" className="shrink-0 text-accent-hi" />
@@ -433,7 +387,7 @@ export function TrainScreen() {
             ].map(([label, value], index) => (
               <div
                 key={label}
-                className="surface-well px-2 py-3 rounded-control animate-rise"
+                className="px-1 animate-rise"
                 style={{ animationDelay: `${120 + index * 70}ms` }}
               >
                 <p className="text-xs text-muted">{label}</p>

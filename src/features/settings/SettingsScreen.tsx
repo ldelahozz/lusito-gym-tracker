@@ -12,7 +12,6 @@ import {
   Users,
 } from 'lucide-react'
 import { Button } from '@/core/ui/Button'
-import { Card } from '@/core/ui/Card'
 import { ConfirmDialog } from '@/core/ui/ConfirmDialog'
 import { Screen } from '@/core/ui/Screen'
 import { useData } from '@/core/sync/data-context'
@@ -30,12 +29,6 @@ import { SettingsGroup } from './SettingsGroup'
 import { SyncCard } from './SyncCard'
 import { TextSizeCard } from './TextSizeCard'
 import { VersionCard } from './VersionCard'
-
-function initialsOf(name: string | null, email: string | null): string {
-  const source = name?.trim() || email?.trim() || '?'
-  const parts = source.split(/[\s@._-]+/).filter(Boolean)
-  return (parts[0]?.[0] ?? '?').concat(parts[1]?.[0] ?? '').toUpperCase()
-}
 
 export function SettingsScreen() {
   const { user, signOut } = useAuth()
@@ -61,55 +54,49 @@ export function SettingsScreen() {
 
   return (
     <Screen title="Ajustes" description="Tu cuenta, tus preferencias y tus respaldos.">
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-2">
-        <Card variant="hero" className="p-4 flex flex-col gap-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="grid place-items-center size-13 text-lg rounded-full surface-tone font-display font-bold shrink-0">
-              {initialsOf(user?.displayName ?? null, user?.email ?? null)}
-            </span>
-            <div className="min-w-0">
-              <p className="font-display text-lg font-bold truncate">{user?.displayName ?? 'Tu cuenta'}</p>
-              <p className="text-sm text-muted truncate">{user?.email ?? ''}</p>
-            </div>
-          </div>
-          <p className="note-text">
-            Todo lo que registras queda guardado solo en tu cuenta. Nadie más puede verlo, ni siquiera
-            quien use esta misma app con otra cuenta.
-          </p>
-          <Button disabled={signingOut} onClick={() => setConfirmingSignOut(true)}>
-            <LogOut size={18} />
-            {signingOut ? 'Subiendo tus datos...' : 'Cerrar sesión'}
-          </Button>
-        </Card>
-        <SettingsGroup icon={Dumbbell} tone="azul" title="Entrenamiento" hint="Peso, sugerencias, sonido y avisos">
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+        <section>
+          <p className="font-display text-xl font-bold break-words">{user?.displayName ?? 'Tu cuenta'}</p>
+          <p className="text-sm text-muted break-words">{user?.email ?? ''}</p>
+          <p className="note-text mt-2">Lo que registras se guarda solo en tu cuenta. Nadie más puede verlo.</p>
+        </section>
+
+        <div className="flex flex-col divide-y divide-line/50">
+        <SettingsGroup icon={Dumbbell} title="Entrenamiento" hint="Peso, sugerencias, sonido y avisos">
           <PreferencesCard />
         </SettingsGroup>
-        <SettingsGroup icon={UserRound} tone="cielo" title="Tus datos" hint="Para estimar calorías" startOpen={target === 'datos'}>
-          <ProfileCard />
-        </SettingsGroup>
-        <SettingsGroup icon={ALargeSmall} tone="violeta" title="Tamaño del texto" hint="Letra más grande en este dispositivo">
+        <SettingsGroup icon={ALargeSmall} title="Tamaño del texto" hint="Letra más grande en este dispositivo">
           <TextSizeCard />
         </SettingsGroup>
-        <SettingsGroup icon={BookOpen} tone="orquidea" title="Guía rápida" hint="Colores, RIR, descansos y más">
+        <SettingsGroup icon={UserRound} title="Tus datos" hint="Para estimar calorías" startOpen={target === 'datos'}>
+          <ProfileCard />
+        </SettingsGroup>
+        <SettingsGroup icon={BookOpen} title="Guía rápida" hint="Colores, RIR, descansos y más">
           <ColorGuideCard />
           <HelpGuideCard />
         </SettingsGroup>
-        <SettingsGroup icon={HardDriveDownload} tone="indigo" title="Respaldo" hint="Guarda o recupera tus datos" startOpen={target === 'respaldo'}>
+        <SettingsGroup icon={HardDriveDownload} title="Respaldo" hint="Guarda o recupera tus datos" startOpen={target === 'respaldo'}>
           <BackupCard />
         </SettingsGroup>
         {isAdmin && (
-        <SettingsGroup icon={Users} tone="violeta" title="Invitados" hint="Quién puede entrar a la app">
+        <SettingsGroup icon={Users} title="Invitados" hint="Quién puede entrar a la app">
           <GuestsCard />
         </SettingsGroup>
         )}
-        <SettingsGroup icon={Smartphone} tone="azul" title="Aplicación" hint="Versión, instalar y sincronizar">
+        <SettingsGroup icon={Smartphone} title="Aplicación" hint="Versión, instalar y sincronizar">
           <VersionCard />
           <InstallCard />
           <SyncCard />
         </SettingsGroup>
-        <SettingsGroup icon={Trash} tone="indigo" title="Borrado definitivo" hint="Entrenamientos y archivados">
+        <SettingsGroup icon={Trash} title="Borrado definitivo" hint="Entrenamientos y archivados">
           <DangerZone />
         </SettingsGroup>
+        </div>
+
+        <Button block disabled={signingOut} onClick={() => setConfirmingSignOut(true)}>
+          <LogOut size={18} />
+          {signingOut ? 'Subiendo tus datos...' : 'Cerrar sesión'}
+        </Button>
       </div>
 
       <ConfirmDialog

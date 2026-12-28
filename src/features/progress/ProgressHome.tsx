@@ -1,17 +1,14 @@
 import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowDown, ArrowUp, ChevronRight, Equal, SkipForward, Sparkles, TrendingUp, Trophy } from 'lucide-react'
-import { Card } from '@/core/ui/Card'
+import { ChevronRight, TrendingUp } from 'lucide-react'
 import { EmptyState } from '@/core/ui/EmptyState'
 import { InfoTip } from '@/core/ui/InfoTip'
 import { BodyCard } from '@/features/body/BodyCard'
-import { ProgressRing } from '@/core/ui/ProgressRing'
 import { Screen } from '@/core/ui/Screen'
 import { RoutineBadge } from '@/core/ui/RoutineBadge'
 import { Sparkline } from '@/core/ui/Sparkline'
-import { cn } from '@/core/ui/cn'
 import { formatDate, formatWeight } from '@/core/logic/format'
-import { finishedSessions, routineSummary, routineVolumes, sessionsWithSets } from '@/core/logic/progress'
+import { finishedSessions, routineSummary, routineVolumes, sessionsWithSets, summaryText } from '@/core/logic/progress'
 import { effectiveGoal, weekMessage } from '@/core/logic/weekGoal'
 import { weekActivity, weekdayIndex } from '@/core/logic/weekPlan'
 import { PR_LABELS } from '@/core/logic/prs'
@@ -58,7 +55,7 @@ export function ProgressHome() {
           description="Termina tu primer entrenamiento y aquí verás cómo vas en cada rutina."
         />
         <section className="mx-auto w-full max-w-2xl flex flex-col gap-2.5">
-          <h2 className="px-1 section-label">Tu cuerpo</h2>
+          <h2 className="section-label">Tu cuerpo</h2>
           <BodyCard />
         </section>
       </Screen>
@@ -72,154 +69,94 @@ export function ProgressHome() {
   const weekText = weekMessage({ done: week.done, goal, todayIndex, trainedToday: week.trained[todayIndex] })
   const monthRecords = records30(state.personalRecords, sets, now)
 
-  const chip = 'inline-flex items-center gap-1 h-7 px-2.5 rounded-full text-xs font-medium whitespace-nowrap'
-
   return (
     <Screen title="Progreso" description="Cómo vas en cada rutina, sesión contra sesión.">
-      <div className="mx-auto w-full max-w-2xl flex flex-col gap-6">
-        <Card variant="hero" className="p-5 flex items-center gap-5">
-          <ProgressRing
-            value={goal > 0 ? Math.min(1, week.done / goal) : 0}
-            size={92}
-            stroke={10}
-            label={`${week.done} de ${goal} días esta semana`}
-          >
-            <span className="font-display text-title font-bold tabular-nums">
-              {week.done}
-              <span className="text-sm text-soft font-semibold">/{goal}</span>
+      <div className="mx-auto w-full max-w-2xl flex flex-col gap-9">
+        <section>
+          <p className="font-display text-hero font-bold tracking-tight tabular-nums">
+            {goal > 0 ? `${week.done} de ${goal}` : week.done}
+            <span className="ml-2 font-sans text-body font-normal tracking-normal text-muted">
+              {goal === 0 && week.done === 1 ? 'día' : 'días'} esta semana
             </span>
-          </ProgressRing>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-accent-hi">Esta semana</p>
-            <p className="font-display text-[22px] font-bold leading-snug">
-              {goal > 0
-                ? `${week.done} de ${goal} días`
-                : `${week.done} ${week.done === 1 ? 'día' : 'días'}`}
-            </p>
-            {weekText && <p className="note-text mt-1">{weekText}</p>}
-            {monthRecords > 0 && (
-              <p className="note-text mt-1">
-                {monthRecords} {monthRecords === 1 ? 'récord' : 'récords'} en los últimos 30 días
-              </p>
-            )}
-          </div>
-        </Card>
+          </p>
+          {weekText && <p className="note-text mt-1">{weekText}</p>}
+        </section>
 
-        <section className="flex flex-col gap-2.5">
-          <h2 className="px-1 section-label flex items-center gap-2">
+        <section className="flex flex-col gap-1">
+          <h2 className="section-label flex items-center gap-2">
             Tus rutinas
             <InfoTip topic="trend" />
           </h2>
-          {routines.map(({ routineId, name, archived, summary }) => {
-            const volumes = routineVolumes({ sets, sessions, routineId })
-            return (
-              <button
-                key={routineId}
-                type="button"
-                onClick={() => navigate(`/progreso/rutina/${routineId}`)}
-                data-tone={toneOf(routineId)}
-                className="surface-tint w-full flex flex-col gap-3 p-4 rounded-card text-left transition-transform duration-150 active:scale-[0.99]"
-              >
-                <div className="w-full flex items-center gap-3">
+          <div className="flex flex-col divide-y divide-line/50">
+            {routines.map(({ routineId, name, archived, summary }) => {
+              const volumes = routineVolumes({ sets, sessions, routineId })
+              const changes = summaryText(summary)
+              return (
+                <button
+                  key={routineId}
+                  type="button"
+                  onClick={() => navigate(`/progreso/rutina/${routineId}`)}
+                  data-tone={toneOf(routineId)}
+                  className="flex w-full items-center gap-3 py-3.5 text-left active:opacity-70"
+                >
                   <RoutineBadge name={name} tone={toneOf(routineId)} />
-                  <div className="min-w-0 flex-1">
-                    <p className="font-display text-lg font-bold truncate">
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-body font-semibold break-words">
                       {name}
-                      {archived && <span className="text-muted text-sm font-normal"> &middot; archivada</span>}
-                    </p>
-                    <p className="text-sm text-muted">
+                      {archived && <span className="text-sm font-normal text-muted">, archivada</span>}
+                    </span>
+                    {changes && <span className="block text-sm text-soft">{changes}</span>}
+                    <span className="block text-sm text-muted">
                       {summary.sessions} {summary.sessions === 1 ? 'sesión' : 'sesiones'}
-                      {summary.lastAt !== null && (
-                        <>
-                          {' · '}
-                          <span className="whitespace-nowrap">última {formatDate(summary.lastAt)}</span>
-                        </>
-                      )}
-                    </p>
-                  </div>
-                  <Sparkline values={volumes} width={72} label={`Volumen de las últimas ${volumes.length} sesiones`} />
-                  <ChevronRight size={18} className="text-muted shrink-0" />
-                </div>
-
-                {summary.sessions > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {summary.up > 0 && (
-                      <span className={cn(chip, 'bg-accent-soft text-accent-hi')}>
-                        <ArrowUp size={12} />
-                        {summary.up} {summary.up === 1 ? 'subió' : 'subieron'}
-                      </span>
-                    )}
-                    {summary.same > 0 && (
-                      <span className={cn(chip, 'surface-well text-muted')}>
-                        <Equal size={12} />
-                        {summary.same} igual
-                      </span>
-                    )}
-                    {summary.down > 0 && (
-                      <span className={cn(chip, 'surface-well text-muted')}>
-                        <ArrowDown size={12} />
-                        {summary.down} {summary.down === 1 ? 'bajó' : 'bajaron'}
-                      </span>
-                    )}
-                    {summary.fresh > 0 && (
-                      <span className={cn(chip, 'surface-well text-muted')}>
-                        <Sparkles size={12} />
-                        {summary.fresh} {summary.fresh === 1 ? 'nuevo' : 'nuevos'}
-                      </span>
-                    )}
-                    {summary.skipped > 0 && (
-                      <span className={cn(chip, 'surface-well text-muted')}>
-                        <SkipForward size={12} />
-                        {summary.skipped} {summary.skipped === 1 ? 'saltado' : 'saltados'}
-                      </span>
-                    )}
-                  </div>
-                )}
-              </button>
-            )
-          })}
-        </section>
-
-        <MuscleCard />
-
-        <section className="flex flex-col gap-2.5">
-          <h2 className="px-1 section-label">Tu cuerpo</h2>
-          <BodyCard />
+                      {summary.lastAt !== null && `, última ${formatDate(summary.lastAt)}`}
+                    </span>
+                  </span>
+                  <Sparkline values={volumes} width={64} label={`Volumen de las últimas ${volumes.length} sesiones`} />
+                  <ChevronRight size={18} className="shrink-0 text-muted" />
+                </button>
+              )
+            })}
+          </div>
         </section>
 
         {records.length > 0 && (
-          <section className="flex flex-col gap-2">
-            <h2 className="px-1 section-label flex items-center gap-2">
+          <section className="flex flex-col gap-1">
+            <h2 className="section-label flex items-center gap-2">
               Récords recientes
               <InfoTip topic="records" />
             </h2>
-            <Card className="flex flex-col divide-y divide-line/60 overflow-hidden">
-            {records.map((record) => (
+            {monthRecords > 0 && <p className="text-sm text-muted">{monthRecords} en los últimos 30 días</p>}
+            <div className="flex flex-col divide-y divide-line/50">
+              {records.map((record) => (
                 <button
                   key={record.id}
                   type="button"
                   onClick={() => navigate(`/progreso/ejercicio/${record.exerciseId}`)}
-                  className="w-full p-3 flex items-center gap-3 text-left transition-colors duration-150 active:bg-accent/8"
+                  className="flex w-full items-center gap-3 py-3 text-left active:opacity-70"
                 >
-                  <span className="grid place-items-center size-11 shrink-0 rounded-control bg-violet-soft text-violet">
-                    <Trophy size={20} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-body font-semibold line-clamp-2">{exerciseName(state, record.exerciseId)}</span>
+                    <span className="block text-sm text-muted">
+                      {PR_LABELS[record.kind]}, {formatDate(record.achievedAt)}
+                    </span>
                   </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-body font-semibold line-clamp-2">{exerciseName(state, record.exerciseId)}</p>
-                    <p className="text-sm text-muted">
-                      {PR_LABELS[record.kind]} &middot; {formatDate(record.achievedAt)}
-                    </p>
-                  </div>
                   <span className="shrink-0 font-display text-lg font-bold tabular-nums text-violet">
                     {record.kind === 'reps'
                       ? `${record.value} reps`
                       : `${formatWeight(Math.round(record.value * 10) / 10)} kg`}
                   </span>
                 </button>
-            ))}
-            </Card>
+              ))}
+            </div>
           </section>
         )}
+
+        <MuscleCard />
+
+        <section className="flex flex-col gap-2.5">
+          <h2 className="section-label">Tu cuerpo</h2>
+          <BodyCard />
+        </section>
       </div>
     </Screen>
   )

@@ -289,8 +289,8 @@ describe('summaryText', () => {
   const base = { sessions: 3, lastAt: 1, up: 0, same: 0, down: 0, fresh: 0, skipped: 0 }
 
   it('solo menciona lo que no es cero, en singular o plural', () => {
-    expect(summaryText({ ...base, up: 3, same: 1, down: 1 })).toBe('3 subieron · 1 igual · 1 bajó')
-    expect(summaryText({ ...base, up: 1, skipped: 2 })).toBe('1 subió · 2 saltados')
+    expect(summaryText({ ...base, up: 3, same: 1, down: 1 })).toBe('3 subieron, 1 igual, 1 bajó')
+    expect(summaryText({ ...base, up: 1, skipped: 2 })).toBe('1 subió, 2 saltados')
     expect(summaryText(base)).toBe('')
   })
 })

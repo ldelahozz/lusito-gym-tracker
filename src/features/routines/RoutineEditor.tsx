@@ -4,6 +4,7 @@ import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpDown, Check, ChevronRight, Dumbbe
 import { Button } from '@/core/ui/Button'
 import { EmptyState } from '@/core/ui/EmptyState'
 import { ExerciseArt } from '@/core/ui/ExerciseArt'
+import { ExerciseThumb } from '@/core/ui/ExerciseThumb'
 import { IconButton } from '@/core/ui/IconButton'
 import { Input } from '@/core/ui/Input'
 import { Modal } from '@/core/ui/Modal'
@@ -35,17 +36,6 @@ function summaryOf({ workSets }: RoutineExercise): string {
   const series = `${workSets.length} ${workSets.length === 1 ? 'serie' : 'series'}`
   if (!sameTarget(workSets)) return `${series}, cada una con su meta`
   return `${series} de ${formatRepRange(workSets[0].repsMin, workSets[0].repsMax)}, RIR ${workSets[0].rir}`
-}
-
-function Thumb({ name }: { name: string }) {
-  const art = exerciseArt(name)
-  return art ? (
-    <ExerciseArt art={art} pose={0} lazy className="size-16 shrink-0" />
-  ) : (
-    <span className="grid size-16 shrink-0 place-items-center rounded-control bg-surface text-muted">
-      <Dumbbell size={22} strokeWidth={1.6} />
-    </span>
-  )
 }
 
 /** Armar una rutina: sus ejercicios con dibujo, y cada uno se ajusta en su propia ventana. */
@@ -212,7 +202,7 @@ export function RoutineEditor() {
                       onClick={() => setEditingId(link.id)}
                       className="flex min-w-0 flex-1 items-center gap-3 py-2 text-left active:opacity-70"
                     >
-                      <Thumb name={label} />
+                      <ExerciseThumb name={label} />
                       <span className="min-w-0 flex-1">
                         <span className="block text-body font-semibold leading-snug break-words">{label}</span>
                         <span className="block text-sm text-muted tabular-nums">{summaryOf(link)}</span>
@@ -238,7 +228,7 @@ export function RoutineEditor() {
         )}
 
         <Button
-          variant="solid"
+          variant="primary"
           size="lg"
           block
           onClick={() => {
@@ -260,7 +250,7 @@ export function RoutineEditor() {
       >
         <ExercisePicker onPick={toggleExercise} selectedIds={selectedIds} />
         <div className="sticky -bottom-[max(1.5rem,env(safe-area-inset-bottom))] -mb-[max(1.5rem,env(safe-area-inset-bottom))] mt-auto bg-sheet pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-2">
-          <Button variant="solid" size="lg" block onClick={() => setAdding(false)}>
+          <Button variant="primary" size="lg" block onClick={() => setAdding(false)}>
             {justAdded.size === 0 ? 'Listo' : `Listo, ${justAdded.size} ${justAdded.size === 1 ? 'agregado' : 'agregados'}`}
           </Button>
         </div>
@@ -271,7 +261,7 @@ export function RoutineEditor() {
           <>
             {editingArt && <ExerciseArt art={editingArt} label={`Dibujo de cómo se hace ${editingName}`} className="mx-auto w-44" />}
             <TargetEditor key={editing.id} link={editing} onChange={(next) => save('routineExercises', next)} />
-            <Button variant="solid" size="lg" onClick={() => setEditingId(null)}>
+            <Button variant="primary" size="lg" onClick={() => setEditingId(null)}>
               Listo
             </Button>
             <div className="border-t border-line pt-4">

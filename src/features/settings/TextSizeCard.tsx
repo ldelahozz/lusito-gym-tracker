@@ -14,12 +14,7 @@ export function TextSizeCard() {
 
   return (
     <Card className="p-4 flex flex-col gap-3">
-      <div>
-        <p className="text-body font-semibold">Tamaño del texto</p>
-        <p className="note-text mt-1">
-          Agranda letras y botones de toda la app. Solo cambia en este dispositivo.
-        </p>
-      </div>
+      <p className="note-text">Agranda letras y botones de toda la app. Solo cambia en este dispositivo.</p>
       <div className="grid grid-cols-3 gap-1.5 p-1 rounded-control surface-well" role="radiogroup" aria-label="Tamaño del texto">
         {TEXT_SIZES.map((option, index) => {
           const selected = option.id === size
@@ -32,7 +27,7 @@ export function TextSizeCard() {
               onClick={() => choose(option.id)}
               className={cn(
                 'flex flex-col items-center justify-center gap-0.5 min-h-14 rounded-[11px] transition-[background-color,transform] duration-150 active:scale-95',
-                selected ? 'surface-glow font-semibold' : 'text-muted hover:text-text',
+                selected ? 'bg-accent text-ink font-semibold' : 'text-muted hover:text-text',
               )}
             >
               {/* La "A" crece con cada opcion: se entiende sin leer. */}

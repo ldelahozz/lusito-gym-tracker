@@ -1,17 +1,20 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { ArrowLeft } from 'lucide-react'
 import { AppMark } from './AppMark'
 import { ChromeContext } from './chrome-context'
-import { NAV_ITEMS } from './nav'
+import { NAV_ITEMS, SETTINGS_ITEM, type NavItem } from './nav'
 import { SyncIndicator } from './SyncIndicator'
 import { SyncProblemBanner } from './SyncProblemBanner'
 import { cn } from '@/core/ui/cn'
 import { applyPendingUpdate } from '@/core/appUpdate'
 import { UpdateBanner } from './UpdateBanner'
 
+const ALL_ITEMS = [...NAV_ITEMS, SETTINGS_ITEM]
+
 function useSectionTitle(): string {
   const { pathname } = useLocation()
-  return NAV_ITEMS.find((item) => pathname.startsWith(item.to))?.label ?? 'Lusito Gym'
+  return ALL_ITEMS.find((item) => pathname.startsWith(item.to))?.label ?? 'Lusito Gym'
 }
 
 /**
@@ -24,7 +27,7 @@ function useScreenMotion(): { key: string; dir: number } {
   const previous = useRef<{ pathname: string; key: string; dir: number } | null>(null)
   if (previous.current?.pathname === pathname) return previous.current
 
-  const sectionIndex = (path: string) => NAV_ITEMS.findIndex((item) => path.startsWith(item.to))
+  const sectionIndex = (path: string) => ALL_ITEMS.findIndex((item) => path.startsWith(item.to))
   const before = previous.current?.pathname ?? pathname
   const from = sectionIndex(before)
   const to = sectionIndex(pathname)
@@ -36,10 +39,27 @@ function useScreenMotion(): { key: string; dir: number } {
   return previous.current
 }
 
+function SideLink({ to, label, icon: Icon }: NavItem) {
+  return (
+    <NavLink
+      to={to}
+      className={({ isActive }) =>
+        cn(
+          'flex items-center gap-3 h-12 px-3 rounded-control text-body transition-colors duration-150',
+          isActive ? 'bg-accent-soft text-accent-hi font-semibold' : 'text-muted hover:text-text hover:bg-elevated',
+        )
+      }
+    >
+      <Icon size={20} strokeWidth={1.75} />
+      {label}
+    </NavLink>
+  )
+}
+
 /** Navegacion lateral: solo en pantallas anchas (PC). */
 function SideNav() {
   return (
-    <aside className="hidden md:flex md:w-60 lg:w-64 shrink-0 flex-col gap-6 border-r border-line surface-glass sticky top-0 h-dvh px-4 py-6">
+    <aside className="hidden md:flex md:w-60 lg:w-64 shrink-0 flex-col gap-6 border-r border-line/50 bg-canvas sticky top-0 h-dvh px-4 py-6">
       <div className="flex items-center gap-3 px-2">
         <AppMark size={36} />
         <div className="min-w-0">
@@ -49,36 +69,25 @@ function SideNav() {
       </div>
 
       <nav className="flex flex-col gap-1">
-        {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            className={({ isActive }) =>
-              cn(
-                'flex items-center gap-3 h-12 px-3 rounded-control text-body transition-colors duration-150',
-                isActive
-                  ? 'bg-accent-soft text-accent-hi font-semibold shadow-[inset_0_0_0_1px_rgb(91_155_255/0.25)]'
-                  : 'text-muted hover:text-text hover:bg-elevated',
-              )
-            }
-          >
-            <Icon size={20} strokeWidth={1.75} />
-            {label}
-          </NavLink>
+        {NAV_ITEMS.map((item) => (
+          <SideLink key={item.to} {...item} />
         ))}
       </nav>
 
-      <div className="mt-auto px-3">
-        <SyncIndicator withLabel />
+      <div className="mt-auto flex flex-col gap-4">
+        <SideLink {...SETTINGS_ITEM} />
+        <div className="px-3">
+          <SyncIndicator withLabel />
+        </div>
       </div>
     </aside>
   )
 }
 
-/** Navegacion inferior: solo en celular. Cristal oscuro que deja ver lo de atras. */
+/** Navegacion inferior: solo en celular. */
 function BottomNav() {
   return (
-    <nav className="md:hidden fixed inset-x-0 bottom-0 z-20 border-t border-line/70 surface-glass pb-safe">
+    <nav className="md:hidden fixed inset-x-0 bottom-0 z-20 border-t border-line/50 bg-canvas pb-safe">
       <div className="flex px-2">
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
           <NavLink
@@ -87,24 +96,12 @@ function BottomNav() {
             className={({ isActive }) =>
               cn(
                 'flex-1 flex flex-col items-center justify-center gap-1 h-16 text-xs transition-colors duration-150',
-                isActive ? 'text-text font-semibold' : 'text-muted',
+                isActive ? 'text-accent-hi font-semibold' : 'text-muted',
               )
             }
           >
-            {({ isActive }) => (
-              <>
-                {/* La seccion activa lleva una pastilla con brillo detras del icono. */}
-                <span
-                  className={cn(
-                    'grid place-items-center h-8 w-14 rounded-full transition-[background-color,box-shadow] duration-200',
-                    isActive && 'surface-glow',
-                  )}
-                >
-                  <Icon size={21} strokeWidth={isActive ? 2.1 : 1.75} />
-                </span>
-                {label}
-              </>
-            )}
+            <Icon size={23} strokeWidth={1.9} />
+            {label}
           </NavLink>
         ))}
       </div>
@@ -112,8 +109,43 @@ function BottomNav() {
   )
 }
 
-export function AppShell() {
+/** Barra de arriba en celular: donde estas, si ya se guardo en la nube, y Ajustes. */
+function TopBar() {
   const title = useSectionTitle()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const inSettings = location.pathname.startsWith(SETTINGS_ITEM.to)
+  const SettingsIcon = SETTINGS_ITEM.icon
+  const round = 'grid size-12 shrink-0 place-items-center rounded-full text-soft active:bg-elevated'
+
+  return (
+    <header className="md:hidden sticky top-0 z-10 bg-canvas pt-safe">
+      {/* El alto va adentro: afuera se suma la barra de la hora del iPhone. */}
+      <div className="flex h-14 items-center gap-1 px-4">
+        {inSettings && (
+          <button
+            type="button"
+            aria-label="Volver"
+            className={cn(round, '-ml-3')}
+            // Si se entro directo a Ajustes no hay a donde volver: se va a Hoy.
+            onClick={() => (location.key === 'default' ? navigate('/entrenar') : navigate(-1))}
+          >
+            <ArrowLeft size={22} />
+          </button>
+        )}
+        <h1 className="min-w-0 flex-1 truncate text-[22px] font-bold tracking-tight">{title}</h1>
+        <SyncIndicator />
+        {!inSettings && (
+          <NavLink to={SETTINGS_ITEM.to} aria-label={SETTINGS_ITEM.label} className={cn(round, '-mr-3')}>
+            <SettingsIcon size={22} strokeWidth={1.75} />
+          </NavLink>
+        )}
+      </div>
+    </header>
+  )
+}
+
+export function AppShell() {
   const motion = useScreenMotion()
   // Cada pantalla empieza desde arriba, no a la altura en que quedo la anterior.
   // Con llaves a proposito: scrollTo devuelve una promesa y un efecto no debe devolver nada.
@@ -137,15 +169,7 @@ export function AppShell() {
         <SideNav />
 
         <div className="flex-1 flex flex-col min-w-0">
-          {!hideHeader && (
-            <header className="md:hidden sticky top-0 z-10 border-b border-line/60 surface-glass pt-safe">
-              {/* El alto va adentro: afuera se suma la barra de la hora del iPhone. */}
-              <div className="flex items-center justify-between gap-3 h-14 px-4">
-                <h1 className="text-[22px] font-bold tracking-tight truncate">{title}</h1>
-                <SyncIndicator />
-              </div>
-            </header>
-          )}
+          {!hideHeader && <TopBar />}
 
           <main className={cn('flex-1 min-w-0 overflow-x-clip md:pb-0', hideNav ? 'pb-0' : 'pb-[calc(5rem+env(safe-area-inset-bottom))]')}>
             {!hideHeader && <UpdateBanner />}

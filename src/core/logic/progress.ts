@@ -277,7 +277,7 @@ export function summaryText(summary: RoutineSummary): string {
   if (summary.skipped > 0) {
     parts.push(`${summary.skipped} ${summary.skipped === 1 ? 'saltado' : 'saltados'}`)
   }
-  return parts.join(' · ')
+  return parts.join(', ')
 }
 
 /**

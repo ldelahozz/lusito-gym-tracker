@@ -86,27 +86,22 @@
   [data-tone='azul'] {
     --tone: #5b9bff;
     --tone-hi: #94beff;
-    --tone-end: #7c7bff;
   }
   [data-tone='violeta'] {
     --tone: #a48fff;
     --tone-hi: #c3b5ff;
-    --tone-end: #d083f5;
   }
   [data-tone='cielo'] {
     --tone: #62cdff;
     --tone-hi: #a0e1ff;
-    --tone-end: #5b9bff;
   }
   [data-tone='orquidea'] {
     --tone: #d495fa;
     --tone-hi: #e5bdfd;
-    --tone-end: #a48fff;
   }
   [data-tone='indigo'] {
     --tone: #8490ff;
     --tone-hi: #b1b9ff;
-    --tone-end: #62b0ff;
   }
 
   /* Titulos y numeros protagonistas: letra ancha, como la grabada en los discos. */
@@ -132,11 +127,6 @@
   body {
     margin: 0;
     background-color: var(--color-canvas);
-    /* Luz azul y violeta arriba, que se desvanece hacia el azul noche. */
-    background-image:
-      radial-gradient(90% 34rem at 100% -8rem, rgb(140 112 255 / 0.24), transparent 72%),
-      radial-gradient(100% 32rem at 0% -8rem, rgb(91 155 255 / 0.24), transparent 72%);
-    background-repeat: no-repeat;
     color: var(--color-text);
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
@@ -213,7 +203,7 @@
 }
 
 /* ------------------------------------------------------------------
-   Superficies. Regla general: ligeras. Las tarjetas son capas apenas mas
+   Superficies. Regla general: ligeras y de color liso, sin degradados. Las tarjetas son capas apenas mas
    claras que el fondo, sin sombra; solo lo que flota (ventanas, descanso,
    avisos) lleva sombra.
 ------------------------------------------------------------------- */
@@ -224,39 +214,10 @@
     border: 1px solid transparent;
   }
 
-  /* Tarjeta con luz del tono de la rutina (azul si no hay). */
-  .surface-hero {
-    background-color: #182042;
-    background-image: radial-gradient(120% 130% at 0% 0%, color-mix(in srgb, var(--tone) 34%, transparent), transparent 70%);
-    border: 1px solid transparent;
-  }
-
-  /* La protagonista de Entrenar: color pleno. Solo una por pantalla. */
-  .surface-stage {
-    color: var(--color-ink);
-    background-image:
-      radial-gradient(90% 120% at 100% 100%, var(--tone-end), transparent 70%),
-      linear-gradient(135deg, var(--tone-hi), var(--tone) 60%);
-    box-shadow: 0 24px 50px -30px var(--tone);
-  }
-
-  /* Boton oscuro sobre color pleno. */
-  .surface-ink {
-    color: var(--color-text);
-    background-color: var(--color-canvas);
-  }
-
-  /* Renglon con un velo del tono, sin contorno. */
+  /* Aviso o dia con el tono de su rutina: color liso, sin contorno. */
   .surface-tint {
-    background-color: rgb(125 150 235 / 0.08);
-    background-image: linear-gradient(100deg, color-mix(in srgb, var(--tone) 13%, transparent), transparent 60%);
+    background-color: color-mix(in srgb, var(--tone) 11%, transparent);
     border: 1px solid transparent;
-  }
-
-  /* La serie que toca ahora: lo unico con contorno de color en la lista. */
-  .surface-active {
-    background-color: #182042;
-    border: 1.5px solid color-mix(in srgb, var(--tone) 60%, transparent);
   }
 
   /* Hoja que sube desde abajo (ventanas): flota, asi que si lleva sombra. */
@@ -277,32 +238,11 @@
     background-color: rgb(140 165 245 / 0.14);
   }
 
-  /* Boton principal y todo lo ya hecho: azul que se va a violeta. */
-  .surface-glow {
-    color: var(--color-ink);
-    background-image: linear-gradient(120deg, #6fb2ff 0%, #6b98ff 45%, #a48fff 100%);
-    box-shadow: 0 10px 26px -14px rgb(107 152 255 / 0.9);
-  }
-
-  /* Lleno con el tono de la rutina: insignias y dias entrenados. */
-  .surface-tone {
-    color: var(--color-ink);
-    background-image: linear-gradient(135deg, var(--tone-hi), var(--tone) 45%, var(--tone-end));
-  }
-
   /* Cristal: barras fijas que dejan ver lo de atras, desenfocado. */
   .surface-glass {
     background-color: rgb(12 17 36 / 0.82);
     -webkit-backdrop-filter: blur(18px) saturate(150%);
     backdrop-filter: blur(18px) saturate(150%);
-  }
-
-  /* Titulo protagonista con un degradado apenas perceptible. */
-  .text-shine {
-    background-image: linear-gradient(100deg, #e4e9f8 30%, var(--tone-hi) 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
   }
 
   /* Titulo de seccion: se lee, pero no compite con lo de adentro. */

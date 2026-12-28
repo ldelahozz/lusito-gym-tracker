@@ -54,7 +54,7 @@ export function ExerciseListSheet({ open, title, items, onClose, onPick, onFinis
               <span
                 className={cn(
                   'grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold tabular-nums',
-                  item.status === 'done' ? 'surface-tone' : 'surface-well text-muted',
+                  item.status === 'done' ? 'bg-tone text-ink' : 'surface-well text-muted',
                   item.status === 'partial' && 'border-accent-dim text-accent-hi',
                 )}
               >

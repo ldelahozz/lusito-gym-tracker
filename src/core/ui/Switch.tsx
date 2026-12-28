@@ -30,7 +30,7 @@ export function Switch({ checked, onChange, label, description, disabled }: Prop
         className={cn(
           'shrink-0 w-12 h-7 rounded-full p-0.5 transition-[background-color,box-shadow] duration-200',
           checked
-            ? 'bg-gradient-to-r from-accent to-violet shadow-[0_0_14px_-2px_rgb(91_155_255/0.7)]'
+            ? 'bg-accent'
             : 'bg-[#26305a] shadow-[inset_0_1px_3px_rgb(0_0_0/0.6)]',
         )}
       >

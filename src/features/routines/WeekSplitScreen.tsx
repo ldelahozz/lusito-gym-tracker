@@ -80,7 +80,7 @@ export function WeekSplitScreen() {
                     className={cn(
                       'w-full flex items-center gap-3 min-h-16 px-4 py-3 rounded-card text-left',
                       'transition-[border-color,transform] duration-150 active:scale-[0.99]',
-                      isToday ? 'surface-hero' : name ? 'surface-tint' : 'border border-line/60',
+                      isToday ? 'surface-tint ring-1 ring-tone-dim' : name ? 'surface-tint' : 'border border-line/60',
                     )}
                   >
                     <span className="w-20 shrink-0">

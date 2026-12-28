@@ -98,20 +98,20 @@ function MainAction({ flow, onAsk }: { flow: ActiveSessionState; onAsk: () => vo
     }
     return (
       // Dice justo lo que se va a anotar: se revisa sin buscar arriba.
-      <Button variant="solid" size="xl" block className="tabular-nums" onClick={() => flow.tryCompleteRow(row)}>
+      <Button variant="primary" size="xl" block className="tabular-nums" onClick={() => flow.tryCompleteRow(row)}>
         {row.log ? 'Corregir a' : 'Guardar'} {formatWeight(draft.weightKg)} kg &times; {draft.reps}
       </Button>
     )
   }
   if (flow.nextName) {
     return (
-      <Button variant="solid" size="xl" block onClick={flow.goNext}>
+      <Button variant="primary" size="xl" block onClick={flow.goNext}>
         <span className="truncate">Sigue: {flow.nextName}</span>
       </Button>
     )
   }
   return (
-    <Button variant="solid" size="xl" block onClick={() => flow.setConfirmFinish(true)}>
+    <Button variant="primary" size="xl" block onClick={() => flow.setConfirmFinish(true)}>
       <Flag size={19} />
       Finalizar sesión
     </Button>
@@ -346,7 +346,7 @@ export function ActiveSession({
       <Modal open={notesOpen} onClose={() => setNotesOpen(false)} title="Notas" description={flow.exerciseName}>
         <PreviousNote text={previousNote} />
         <NotesPanel sessionId={session.id} exerciseId={flow.exerciseId} />
-        <Button variant="solid" size="lg" onClick={() => setNotesOpen(false)}>
+        <Button variant="primary" size="lg" onClick={() => setNotesOpen(false)}>
           Listo
         </Button>
       </Modal>
@@ -412,7 +412,7 @@ export function ActiveSession({
         }
       >
         <div className="flex flex-col gap-2">
-          <Button variant="solid" size="lg" onClick={flow.nothingLogged ? flow.discardSession : () => flow.finishSession(flow.lastSet)}>
+          <Button variant="primary" size="lg" onClick={flow.nothingLogged ? flow.discardSession : () => flow.finishSession(flow.lastSet)}>
             {flow.nothingLogged ? 'Descartarla' : 'Terminarla'}
           </Button>
           <Button size="lg" onClick={flow.continueSession}>

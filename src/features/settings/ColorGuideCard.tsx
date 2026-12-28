@@ -16,7 +16,7 @@ export function ColorGuideCard() {
       <p className="text-body font-semibold">Qué significa cada color</p>
       {COLORS.map(({ tone, icon: Icon, title, text }) => (
         <div key={tone} data-tone={tone} className="flex items-center gap-3">
-          <span className="surface-tone grid size-9 shrink-0 place-items-center rounded-[12px]">
+          <span className="bg-tone text-ink grid size-9 shrink-0 place-items-center rounded-[12px]">
             {Icon && <Icon size={17} strokeWidth={2.4} />}
           </span>
           <p className="note-text">

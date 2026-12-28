@@ -11,10 +11,10 @@ el entrenamiento y se sincroniza sola entre celular y PC. Tema oscuro, en españ
 
 | Sección | Para qué sirve |
 |---|---|
-| **Entrenar** | Te dice qué rutina toca hoy según tu split semanal. Durante la sesión ves un ejercicio a la vez, con el peso y las reps de la vez pasada ya escritos: registrar una serie es tocar cuántas más podías hacer y guardar (y se puede deshacer). Sugiere cuándo subir de peso con doble progresión. Descanso con cuenta regresiva que dice qué sigue, vibración y sonido, y un temporizador flotante que se ve encima de otras apps (Chrome en Android 105+). Avisa récords al momento. Al terminar te dice en qué ejercicios subiste. Puedes saltarte un ejercicio o cambiarlo solo por hoy. Cada ejercicio conocido trae un dibujo animado de cómo se hace, con los músculos que trabajan en azul. |
+| **Hoy** | La rutina que toca según tu semana, con el dibujo de cada ejercicio, lo que levantaste la última vez y un botón para empezar. Durante la sesión ves un ejercicio a la vez, con el peso y las reps de la vez pasada ya escritos: registrar una serie es tocar cuántas más podías hacer y guardar (y se puede deshacer). Sugiere cuándo subir de peso con doble progresión. Descanso con cuenta regresiva que dice qué sigue, vibración y sonido, y un temporizador flotante que se ve encima de otras apps (Chrome en Android 105+). Avisa récords al momento. Al terminar te dice en qué ejercicios subiste. Puedes saltarte un ejercicio o cambiarlo solo por hoy. Cada ejercicio conocido trae un dibujo animado de cómo se hace, con los músculos que trabajan en azul. |
 | **Rutinas** | Rutinas con sus ejercicios en orden, cada una con su color. Los ejercicios se eligen por su dibujo, con nombre en español y filtro por músculo; si falta uno, se escribe. Una meta de reps (6-8) y RIR para todas las series, o una distinta en cada una, y descanso con ruedita de minutos y segundos. Mi semana (qué rutina va cada día) y cuántos días quieres entrenar por semana: cuenta cualquier día y puede ser menos de lo planeado. Catálogo de ejercicios: renombrar, fusionar, archivar. |
 | **Progreso** | Por rutina, sesión contra sesión: qué ejercicios subieron, se quedaron igual o bajaron, con la diferencia de peso, reps y RIR serie por serie. Detalle por ejercicio con gráfica explicada en una frase, historial y fuerza relativa. Series por músculo de la semana. Tu cuerpo: peso, proteína de referencia y calorías de mantenimiento estimadas. |
-| **Ajustes** | Tus datos (sexo, año de nacimiento, altura), paso del peso, calentamientos, sugerencias, sonido, vibración, tamaño del texto y guía rápida. Respaldo en archivo, borrado definitivo y, para el dueño, la lista de invitados. |
+| **Ajustes** (el engrane de arriba) | Tus datos (sexo, año de nacimiento, altura), paso del peso, calentamientos, sugerencias, sonido, vibración, tamaño del texto y guía rápida. Respaldo en archivo, borrado definitivo y, para el dueño, la lista de invitados. |
 
 ## Correr en local
 
@@ -121,7 +121,7 @@ La nube no es un respaldo: si borras algo por error, ese borrado también se sin
 - Los videos de los ejercicios no van en el respaldo: se quedan en el celular donde los
   guardaste.
 
-Si pasan más de 30 días sin exportar, Entrenar te lo recuerda al final de la lista.
+Si pasan más de 30 días sin exportar, Hoy te lo recuerda al final de la lista.
 
 ## Borrado definitivo
 
@@ -144,7 +144,7 @@ src/
     logic/    lógica pura con pruebas: récords, progreso, prellenado, respaldo, conflictos…
     sync/     espejo en memoria de Firestore y escrituras sin esperar a la nube
     ui/       botones, campos, ventanas, avisos
-  features/   pantallas: auth, access (invitados), session (Entrenar), routines, progress, settings
+  features/   pantallas: auth, access (invitados), session (Hoy y el entrenamiento), routines, progress, settings
 ```
 
 ## De dónde salen las pautas

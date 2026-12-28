@@ -159,7 +159,7 @@ export function RoutinesScreen() {
         </ul>
       )}
 
-      <Button variant="solid" size="lg" block className="mt-4" onClick={createRoutine}>
+      <Button variant="primary" size="lg" block className="mt-4" onClick={createRoutine}>
         <Plus size={20} />
         Nueva rutina
       </Button>

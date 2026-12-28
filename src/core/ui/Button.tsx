@@ -1,14 +1,12 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { cn } from './cn'
 
-type Variant = 'primary' | 'solid' | 'ink' | 'secondary' | 'ghost'
+type Variant = 'primary' | 'secondary' | 'ghost'
 type Size = 'sm' | 'md' | 'lg' | 'xl'
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'surface-glow font-semibold hover:brightness-110',
-  /** Azul liso, sin degradado: el boton principal de las pantallas nuevas. */
-  solid: 'bg-accent text-ink font-semibold hover:brightness-110',
-  ink: 'surface-ink font-semibold hover:brightness-125',
+  /** Azul liso, sin degradado. Uno por pantalla. */
+  primary: 'bg-accent text-ink font-semibold hover:brightness-110',
   secondary: 'surface-key text-text hover:brightness-125',
   ghost: 'bg-transparent text-muted hover:text-text hover:bg-elevated',
 }

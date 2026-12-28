@@ -8,7 +8,7 @@ export function RoutineBadge({ name, tone, className }: { name: string; tone: Ro
       data-tone={tone}
       aria-hidden="true"
       className={cn(
-        'surface-tone font-display grid place-items-center size-11 shrink-0 rounded-control text-lg font-extrabold',
+        'bg-tone text-ink font-display grid place-items-center size-11 shrink-0 rounded-control text-lg font-extrabold',
         className,
       )}
     >

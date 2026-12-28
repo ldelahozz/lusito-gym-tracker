@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
-import { Card } from '@/core/ui/Card'
 import { InfoTip } from '@/core/ui/InfoTip'
 import { cn } from '@/core/ui/cn'
 import { formatWeight } from '@/core/logic/format'
@@ -51,11 +50,11 @@ export function MuscleCard() {
 
   return (
     <section className="flex flex-col gap-2.5">
-      <h2 className="px-1 section-label flex items-center gap-2">
+      <h2 className="section-label flex items-center gap-2">
         Series por músculo
         <InfoTip topic="muscleSets" />
       </h2>
-      <Card className="flex flex-col gap-4 p-4">
+      <div className="flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-2" role="group" aria-label="Semana que se muestra">
           {(['this', 'last'] as const).map((key) => (
             <button
@@ -63,7 +62,7 @@ export function MuscleCard() {
               type="button"
               aria-pressed={shown === key}
               onClick={() => setPicked(key)}
-              className={cn('h-11 rounded-control text-sm', shown === key ? 'surface-glow font-semibold' : 'surface-well text-muted')}
+              className={cn('h-11 rounded-control text-sm', shown === key ? 'bg-accent text-ink font-semibold' : 'surface-well text-muted')}
             >
               {key === 'this' ? 'Esta semana' : 'Semana pasada'}
             </button>
@@ -79,7 +78,7 @@ export function MuscleCard() {
                   {formatWeight(count)} {count === 1 ? 'serie' : 'series'}
                 </span>
               </div>
-              <div className="relative h-2.5 rounded-full bg-line/50" aria-hidden="true">
+              <div className="relative h-1.5 rounded-full bg-elevated" aria-hidden="true">
                 <div className="h-full rounded-full bg-accent" style={{ width: `${(count / scale) * 100}%` }} />
                 <span className="absolute -inset-y-0.5 w-0.5 bg-muted" style={{ left: `${(REFERENCE / scale) * 100}%` }} />
               </div>
@@ -101,7 +100,7 @@ export function MuscleCard() {
             <ChevronRight size={18} className="shrink-0 text-muted" />
           </button>
         )}
-      </Card>
+      </div>
     </section>
   )
 }

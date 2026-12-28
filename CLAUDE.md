@@ -24,6 +24,10 @@ PC para armar rutinas y ver progreso. Funciona sin internet y se sincroniza sola
 
 - Solo tema oscuro (azul noche). **Nada blanco** en ningún lado. **Sin rojo ni verde**. Colores
   solo desde los tokens de `src/styles/index.css`.
+- Color liso y pocas cajas (lo pidió Luis): sin degradados ni brillos, listas con una línea entre renglones en vez
+  de tarjetas, y un solo botón azul por pantalla.
+- Barra de abajo con tres secciones: Hoy (`/entrenar`), Rutinas y Progreso. Ajustes va arriba, en el engrane
+  (`SETTINGS_ITEM` en `src/app/nav.ts`).
 - Cada color significa algo: cielo = calentamiento y esfuerzo fácil, azul = trabajo y botones,
   violeta = récords, orquídea = notas y esfuerzo al límite. La guía para el usuario está en
   `ColorGuideCard.tsx`; si cambia un significado, cambiarla también.
@@ -51,7 +55,7 @@ PC para armar rutinas y ver progreso. Funciona sin internet y se sincroniza sola
 - `src/core/sync/` espejo de Firestore (`DataProvider.tsx`), sincronización incremental por
   cursores (`cursors.ts`, `logic/deltaSync.ts`), colecciones en `collections.ts`.
 - `src/core/model/types.ts` tipos de todos los registros y ajustes.
-- `src/core/ui/` componentes base. `src/features/` pantallas (session = Entrenar).
+- `src/core/ui/` componentes base. `src/features/` pantallas (session = Hoy y el entrenamiento).
 - Dibujos de ejercicios: `public/ejercicios/<clave>-0.webp` (inicio) y `-1.webp` (final), 708 px,
   fondo `#0b0f1e`. El nombre del ejercicio se liga a su clave en `src/core/logic/exerciseArt.ts`;
   los muestra `src/core/ui/ExerciseArt.tsx` y, en Entrenar, `ExerciseGuideButton.tsx`. Para agregar

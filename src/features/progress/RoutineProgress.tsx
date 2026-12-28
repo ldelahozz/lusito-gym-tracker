@@ -151,7 +151,7 @@ export function RoutineProgress() {
   return (
     <Screen title={routineName} description="Cada ejercicio frente a la vez anterior." actions={back}>
       <div className="mx-auto w-full max-w-2xl flex flex-col gap-4">
-        <h1 className="md:hidden text-title font-bold tracking-tight text-shine break-words">{routineName}</h1>
+        <h1 className="md:hidden text-title font-bold tracking-tight break-words">{routineName}</h1>
 
         {/* Que sesion se mira */}
         <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 md:mx-0 md:px-0">
@@ -163,7 +163,7 @@ export function RoutineProgress() {
               className={cn(
                 'shrink-0 h-11 px-3.5 rounded-control text-sm whitespace-nowrap transition-colors duration-150',
                 session.id === selected.id
-                  ? 'surface-glow font-semibold'
+                  ? 'bg-accent text-ink font-semibold'
                   : 'surface-well text-muted hover:text-text',
               )}
             >
@@ -172,7 +172,7 @@ export function RoutineProgress() {
           ))}
         </div>
 
-        <Card variant="hero" data-tone={toneOf(routineId)} className="p-4 flex flex-col gap-1">
+        <Card data-tone={toneOf(routineId)} className="p-4 flex flex-col gap-1">
           <p className="section-label">
             Sesión del {formatDateTime(selected.startedAt)}
           </p>

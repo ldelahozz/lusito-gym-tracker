@@ -124,6 +124,7 @@ export function ExerciseCatalogScreen() {
 
   return (
     <Screen
+      wide
       title="Mis ejercicios"
       description="Tu catálogo. Renombrar cambia el nombre en todo el historial; fusionar junta dos historiales en uno."
       actions={
